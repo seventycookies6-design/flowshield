@@ -15,7 +15,11 @@ services:
     rootDir: Server
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    autoDeployTrigger: commit
+    # Deploys are manual: the owner clicks Manual Deploy after a Server/ change
+    # is merged (CLAUDE.md, DEPLOY.md). Each deploy wipes the free plan's
+    # licenses.db, so none should happen that nobody chose (#167). The
+    # dashboard's Auto-Deploy is Off to match, set 3 December 2026.
+    autoDeployTrigger: off
 
     envVars:
       - key: NODE_ENV

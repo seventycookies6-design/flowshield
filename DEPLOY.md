@@ -17,10 +17,14 @@ licence against this server with no local services running.
 ## How it was connected
 
 Render is pointed at the **public repository URL** rather than a linked GitHub
-account, so Render holds no OAuth grant over the GitHub account. The trade-off
-is that **auto-deploy on push does not work** — after pushing, click *Manual
-Deploy → Deploy latest commit* in the Render dashboard. Connecting GitHub in
-Render's settings would enable automatic deploys if that becomes annoying.
+account, so Render holds no OAuth grant over the GitHub account.
+
+**Deploys are manual, on purpose.** The dashboard's *Auto-Deploy* setting was
+found switched on and was turned off on 3 December 2026, and `render.yaml`
+says `autoDeployTrigger: off` to match (#167). Every deploy wipes the free
+plan's `licenses.db`, so none should happen that nobody chose. After a
+`Server/` change is merged, click *Manual Deploy → Deploy latest commit* in
+the Render dashboard.
 
 ## Licence-key emails
 
