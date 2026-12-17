@@ -31,7 +31,9 @@ class TestAppShell:
         app.navigate_to_tab("Settings")
         # #434: a comma, not a dash, since the license card states the trial once.
         assert "free trial, 7 days left" in app.get_license_status_text().lower()
-        assert app.tier_badge().upper() == "TRIAL · 7 DAYS LEFT"
+        assert app.tier_badge() == "7 days left in trial"
+        app.navigate_to_tab("Today")
+        assert app.text_of("GetProNavButton") == "7 days left in trial. Buy Basalt"
         # The panel is a Border, which UI Automation can't see; its button can be.
         assert not app.exists("LockBuyButton", timeout=1.5), "a new install is locked"
 

@@ -415,6 +415,8 @@ class DesktopController:
             self._open_sprint_options(uia)
         elif auto_id not in PANEL_LEAVES_OPEN and not auto_id.startswith("SetupPanel"):
             self._close_sprint_options(uia)
+        if open_editors:
+            self._show_section(uia, auto_id)
         if not open_editors:
             pass
         elif auto_id in BLOCKLIST_EDITOR_IDS or auto_id.startswith(BLOCKLIST_EDITOR_PREFIXES):
@@ -444,6 +446,39 @@ class DesktopController:
                     f"no element with AutomationId '{auto_id}' appeared within {timeout}s"
                 )
             time.sleep(0.15)
+
+    def _show_section(self, uia, auto_id: str) -> None:
+        """Reveal a control in a collapsed Today row or an inactive Plans tab."""
+        section = None
+        if auto_id.startswith("Shield_"):
+            section = "ShieldPicker"
+        elif auto_id == "IntentionInput":
+            section = "IntentionToggle"
+        elif auto_id in {"MomentumValue", "MomentumRulesLink", "StreakText", "TodayFactsText",
+                         "DailyGoalProgressText", "DailyGoalBar", "DailyGoalNote", "MomentumTrendRange",
+                         "MomentumTrendPeak"}:
+            section = "TodayProgressToggle"
+        elif auto_id in BLOCKLIST_EDITOR_IDS or auto_id.startswith(
+                BLOCKLIST_EDITOR_PREFIXES + ("EditBlocklist_", "Profile_", "NewProfile", "AddAppTo_")):
+            section = "PlansBlocklistsTab"
+        elif auto_id in SLEEP_EDITOR_IDS or auto_id.startswith(
+                ("Schedule", "AddSchedule", "EditSchedule", "SleepBlock", "SleepWindow", "EditSleep")):
+            section = "PlansSchedulesTab"
+        elif auto_id in TEMPLATES_MENU_IDS or auto_id.startswith(
+                ("NewTemplate", "EditTemplate_", "TemplatesMore", "PlansTemplateStart_", "TemplateRow_", "TemplateDetail_")):
+            section = "PlansPresetsTab"
+        if section is None:
+            return
+        root = self.window.element_info.element
+        if root.FindFirst(uia.TreeScope_Descendants, _automation_id_condition(auto_id)):
+            return
+        found = root.FindFirst(uia.TreeScope_Descendants, _automation_id_condition(section))
+        if found and found.CurrentIsEnabled:
+            button = UIAWrapper(UIAElementInfo(found))
+            if section.startswith("Plans"):
+                button.iface_selection_item.Select()
+            elif not button.iface_toggle.CurrentToggleState:
+                button.iface_toggle.Toggle()
 
     @staticmethod
     def _active_blocklist_edit_id() -> str:
@@ -958,11 +993,13 @@ class DesktopController:
     def open_blocklist_editor(self) -> None:
         """Edit on the blocklist in use, on Plans (#433). Does nothing if it is open or Edit is disabled."""
         _, uia = _uia()
+        self._show_section(uia, "ProfileNameInput")
         self._open_plans_editor(uia, "ProfileNameInput", self._active_blocklist_edit_id())
 
     def open_sleep_editor(self) -> None:
         """Edit on Plans' sleep-blocking row (#433)."""
         _, uia = _uia()
+        self._show_section(uia, "SleepStartInput")
         self._open_plans_editor(uia, "SleepStartInput", "EditSleepBlockingButton")
 
     def current_page_title(self) -> str:

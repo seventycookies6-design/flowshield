@@ -205,6 +205,9 @@ public class HistoryViewModel : ViewModelBase
     public RelayCommand ThisWeekCommand { get; }
 
     private string _weekTitleText = "This week";
+    public record FocusDay(string Label, string Minutes, double Height, bool Peak, string Description);
+    public IReadOnlyList<FocusDay> FocusDays { get; private set; } = [];
+
     /// <summary>"This week", "Last week", "3 weeks ago".</summary>
     public string WeekTitleText { get => _weekTitleText; private set => Set(ref _weekTitleText, value); }
 
@@ -226,6 +229,14 @@ public class HistoryViewModel : ViewModelBase
         _weeksBackLimit = HistoryStats.WeeksBackToFirst(S.Sessions, now);
         _weeksBack = Math.Clamp(weeksBack, 0, _weeksBackLimit);
         var week = HistoryStats.ForWeekBack(S.Sessions, now, _weeksBack);
+
+        // Use the same local dates and rounding as the calendar, including early endings.
+        var cells = HistoryStats.Heatmap(S.Sessions, week.End < now ? week.End : now, weeks: 1);
+        var maximum = Math.Max(1, cells.Max(cell => cell.Minutes));
+        FocusDays = cells.Select(cell => new FocusDay(HistoryDates.Weekday(cell.Day),
+            cell.Future ? "" : $"{cell.Minutes}m", 76.0 * cell.Minutes / maximum,
+            cell.Minutes == maximum, new HeatCell(cell).Name)).ToArray();
+        Raise(nameof(FocusDays));
 
         WeekTitleText = HistoryStats.WeekTitle(_weeksBack);
         WeekRangeText = HistoryDates.Range(week.Start, week.End, now);

@@ -484,6 +484,7 @@ class TestScheduledSprintsGoThroughStart:
                                        ("Button", "HeadsUpStartNowButton"), ("Button", "HeadsUpSkipButton")):
             assert re.search(rf'<{control}\b[^>]*AutomationProperties\.AutomationId="{automation_id}"', xaml), \
                 f"{automation_id} must sit on a {control} (#134)"
+        xaml = (Path(DESKTOP_DIR) / "MainWindow.xaml").read_text(encoding="utf-8")
         assert re.search(r'<Button\b[^>]*AutomationProperties\.AutomationId="\{Binding Name, '
                          r'StringFormat=TemplateChip_\{0\}\}"', xaml)
 
@@ -493,8 +494,10 @@ class TestScheduledSprintsGoThroughStart:
         assert re.search(r"public bool TemplatesVisible\s*=>\s*!IsRunning && !IsOnBreak", today)
         assert "if (IsRunning || IsOnBreak || _main.IsLocked) return;" in \
             self.member(today, "public void ApplyTemplate(")
-        assert 'Visibility="{Binding TemplatesVisible, Converter={StaticResource BoolVis}}"' in \
-            self.TODAY_XAML.read_text(encoding="utf-8")
+        rail = (Path(DESKTOP_DIR) / "MainWindow.xaml").read_text(encoding="utf-8").split('x:Name="PresetRail"')[1]
+        assert 'Binding="{Binding Today.TemplatesVisible}" Value="True"' in rail
+        for gate in ("IsLocked", "TermsGateVisible", "FirstRun.IsVisible", "ActivationPromptVisible"):
+            assert f'Binding="{{Binding {gate}}}" Value="False"' in rail
 
     def test_the_scheduled_sprint_notice_is_switchable_like_the_others(self):
         settings_vm = self.code(Path(DESKTOP_DIR) / "ViewModels" / "SettingsViewModel.cs")
@@ -1196,7 +1199,7 @@ class TestPlansKeepsItsPromises433:
         assert "OpenPlansCommand = new RelayCommand(() => _main.OpenPlans(PlansSection.Schedules));" in today
         assert "OpenTemplatesCommand = new RelayCommand(() => _main.OpenPlans(PlansSection.Templates));" in today
         assert "OpenBlocklistsCommand = new RelayCommand(() => _main.OpenPlans(PlansSection.Blocklists));" in today
-        xaml = (Path(DESKTOP_DIR) / "Views" / "TodayView.xaml").read_text(encoding="utf-8")
+        xaml = (Path(DESKTOP_DIR) / "MainWindow.xaml").read_text(encoding="utf-8")
         templates_link = xaml.split('AutomationProperties.AutomationId="EditTemplatesLink"')[0].rsplit("<Button", 1)[1]
         assert 'Command="{Binding OpenTemplatesCommand}"' in templates_link
 
@@ -1218,10 +1221,14 @@ class TestPlansKeepsItsPromises433:
         body = vm.split("private void StartTemplate(TemplateRow? row)")[1].split("\n    }")[0]
         assert "_main.Today.StartTemplateCommand.Execute(row);" in body
 
-    def test_no_primary_button_on_plans(self):
+    def test_add_schedule_is_the_only_primary_button_on_plans(self):
         for view in ("PlansView.xaml", "BlockedAppsView.xaml", "ScheduleView.xaml", "SleepBlockingView.xaml"):
             xaml = (Path(DESKTOP_DIR) / "Views" / view).read_text(encoding="utf-8")
-            assert "BtnPrimary" not in xaml, f"{view}: Plans has no Primary button (design README)"
+            primaries = re.findall(r'<Button\b[^>]*Style="\{StaticResource BtnPrimary\}"[^>]*>', xaml)
+            if view == "ScheduleView.xaml":
+                assert len(primaries) == 1 and 'AutomationId="AddScheduleButton"' in primaries[0]
+            else:
+                assert not primaries, view
 
     def test_no_middle_dots_on_plans(self):
         for view in ("BlockedAppsView.xaml", "ScheduleView.xaml", "SleepBlockingView.xaml"):

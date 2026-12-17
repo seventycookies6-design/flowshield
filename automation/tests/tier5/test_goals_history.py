@@ -429,7 +429,7 @@ class TestHistoryPage:
 
     def test_the_tab_follows_the_same_pattern_as_the_other_four(self):
         xaml = self._read(self.MAIN_XAML)
-        tabs = xaml.split('<StackPanel x:Name="NavTabs"', 1)[1].split("<Grid/>", 1)[0]
+        tabs = xaml.split('<StackPanel x:Name="NavTabs"', 1)[1].split('<ScrollViewer x:Name="PresetRail"', 1)[0]
         ids = re.findall(r'AutomationProperties.AutomationId="(Tab_\w+)"', tabs)
         # #433: Plans replaced Blocked Apps and Schedule.
         assert ids == ["Tab_Today", "Tab_Plans", "Tab_History", "Tab_Settings"], \

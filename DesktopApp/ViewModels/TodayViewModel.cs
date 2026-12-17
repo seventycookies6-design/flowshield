@@ -102,10 +102,18 @@ public class TodayViewModel : ViewModelBase
         StartNextSprintCommand = new RelayCommand(StartNextSprint, () => BreakOfferVisible || IsOnBreak);
 
         // F6: the template chips, and the heads-up card a schedule puts up.
-        ApplyTemplateCommand = new RelayCommand(p => { if (p is TemplateRow row) ApplyTemplate(row.Template); },
-                                                _ => !IsRunning && !IsOnBreak);
-        StartTemplateCommand = new RelayCommand(p => { if (p is TemplateRow row) StartTemplate(row.Template, skipOpenAppsPanel: false); },
-                                                _ => !IsRunning && !IsOnBreak);
+        ApplyTemplateCommand = new RelayCommand(p =>
+        {
+            if (p is not TemplateRow row) return;
+            _main.CurrentPage = AppPage.Today;
+            ApplyTemplate(row.Template);
+        }, _ => ReadyVisible && !_main.IsLocked);
+        StartTemplateCommand = new RelayCommand(p =>
+        {
+            if (p is not TemplateRow row) return;
+            _main.CurrentPage = AppPage.Today;
+            StartTemplate(row.Template, skipOpenAppsPanel: false);
+        }, _ => ReadyVisible && !_main.IsLocked);
         OpenPlansCommand = new RelayCommand(() => _main.OpenPlans(PlansSection.Schedules));
         OpenTemplatesCommand = new RelayCommand(() => _main.OpenPlans(PlansSection.Templates));
         OpenBlocklistsCommand = new RelayCommand(() => _main.OpenPlans(PlansSection.Blocklists));
@@ -703,6 +711,11 @@ public class TodayViewModel : ViewModelBase
     private string _summaryMinutesText = "";
     public string SummaryMinutesText { get => _summaryMinutesText; private set => Set(ref _summaryMinutesText, value); }
 
+    private int _summaryBlocks;
+    public int SummaryBlocks { get => _summaryBlocks; private set => Set(ref _summaryBlocks, value); }
+    private string _summaryChange = "";
+    public string SummaryChange { get => _summaryChange; private set => Set(ref _summaryChange, value); }
+
     private string _summaryDistractionsText = "";
     public string SummaryDistractionsText { get => _summaryDistractionsText; private set => Set(ref _summaryDistractionsText, value); }
 
@@ -843,6 +856,22 @@ public class TodayViewModel : ViewModelBase
 
     /// <summary>"End break", while one runs: the old Skip break's mid-break use (#431).</summary>
     public bool EndBreakVisible => IsOnBreak;
+
+    public string StartBreakLabel
+    {
+        get
+        {
+            var minutes = OfferedBreakMinutes;
+            var article = minutes is 8 or 11 or 18 ? "an" : "a";
+            return $"Take {article} {minutes} min break";
+        }
+    }
+
+    public void RefreshBreakOffer()
+    {
+        Raise(nameof(StartBreakLabel));
+        Raise(nameof(BreakPanelText));
+    }
 
     public string BreakPanelTitle => IsOnBreak ? "On a break"
         : CyclePaused ? BreakCopy.PausedTitle
@@ -1276,6 +1305,7 @@ public class TodayViewModel : ViewModelBase
     /// that matters is the timer (§1), so the profile says its name and stays out
     /// of the way.
     /// </summary>
+    public IEnumerable<BlockedApp> PreviewApps => S.ActiveProfile.Apps.Where(app => app.IsEnabled).Take(3);
     public string ProfileCaption => TodayCopy.BlocklistLine(S.ActiveProfile.Name, S.ActiveProfile.Apps.Count);
 
     /// <summary>The switcher's chips, shared with the Blocked Apps page.</summary>
@@ -1307,6 +1337,7 @@ public class TodayViewModel : ViewModelBase
         ProfilesRevision++;
         Raise(nameof(ProfilesRevision));
         Raise(nameof(ProfileCaption));
+        Raise(nameof(PreviewApps));
         Raise(nameof(SelectedProfile));
         Raise(nameof(SprintDetailsBlocklistText));
         Raise(nameof(ProfileSwitcherVisible));
@@ -1316,13 +1347,8 @@ public class TodayViewModel : ViewModelBase
     // --------------------------------------- sprint options, folded (#147)
 
     /// <summary>
-    /// Length, shield, blocklist and cycle fold away behind one summary line
-    /// so that, idle, Today is the timer, the templates and Start sprint. The
-    /// templates already preset all four (F6); Change opens the pickers.
-    ///
-    /// Folded is only how it looks: Shift+1/2/3 and a template still change
-    /// the choices, the line follows them, and the shield warnings stay
-    /// outside the fold so a Sealed or hard-kill caveat is never hidden.
+    /// Quick lengths share their selection with the full setup panel. Shield
+    /// warnings remain on Today even when both selectors are closed.
     /// </summary>
     private bool _sprintOptionsOpen;
 
@@ -1833,6 +1859,7 @@ public class TodayViewModel : ViewModelBase
         if (_headsUp is not { } headsUp) return;
         var schedule = headsUp.Schedule;
         schedule.Skip(TimeZoneInfo.ConvertTimeFromUtc(headsUp.StartUtc, TimeZoneInfo.Local).Date);
+        _main.Schedule.RefreshWeek();
         _main.SaveSettings();
         HideHeadsUp();
         _main.Toast("Skipped for today. Your momentum is unchanged.");
@@ -2569,7 +2596,7 @@ public class TodayViewModel : ViewModelBase
     {
         Raise(nameof(CycleProgressText));
         Raise(nameof(CycleProgressVisible));
-        Raise(nameof(BreakPanelText));
+        RefreshBreakOffer();
 
         if (CycleState.OffersBreak(completed))
         {
@@ -2636,6 +2663,8 @@ public class TodayViewModel : ViewModelBase
         SummaryMinutesText = TodayCopy.MinutesFocused((int)Math.Round(session.ActualMinutes));
         SummaryFactsText = TodayCopy.ResultFacts(session.Shield, session.StartedUtc.ToLocalTime(),
             (session.EndedUtc ?? DateTime.UtcNow).ToLocalTime());
+        SummaryBlocks = session.BlocksEnforced;
+        SummaryChange = delta.ToString("+0;-0;0");
         SummaryDistractionsText = TodayCopy.Distractions(session.AppsClosed, session.NudgesSent, session.BlocksEnforced);
         // #431: the Momentum card shows today's change, not this one sprint's:
         // "Up 6 today, from 186", from where today's first sprint began.
@@ -2752,6 +2781,15 @@ public class TodayViewModel : ViewModelBase
         if (_stoppedThisSprint.RecordCouldNotClose(name) && _closedThisSprint > 0) _closedThisSprint--;
     }
 
+    private bool _progressExpanded;
+    public bool ProgressExpanded
+    {
+        get => _progressExpanded;
+        set => Set(ref _progressExpanded, value);
+    }
+
+    public string TodayDate => _statsDay.ToString("dddd, MMMM d");
+
     /// <summary>The local day the stats on Today were last worked out for.</summary>
     private DateTime _statsDay;
 
@@ -2764,6 +2802,7 @@ public class TodayViewModel : ViewModelBase
     public void RefreshStatsOnNewDay(DateTime nowUtc)
     {
         if (nowUtc.ToLocalTime().Date == _statsDay) return;
+        _main.Schedule.RefreshWeek();
         RefreshStats();
     }
 
@@ -2771,6 +2810,7 @@ public class TodayViewModel : ViewModelBase
     {
         var today = DateTime.Now.Date;
         _statsDay = today;
+        Raise(nameof(TodayDate));
         var todays = S.Sessions.Where(s => s.StartedUtc.ToLocalTime().Date == today).ToList();
 
         SessionsToday = todays.Count(s => s.Completed);

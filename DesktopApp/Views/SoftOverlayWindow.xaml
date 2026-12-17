@@ -15,13 +15,8 @@
         AutomationProperties.Name="Blocked app notice">
 
     <!-- ================================================ the Soft notice (F7, 1.7; #432)
-         design/redesign-2026-11/mockups/app-notice-dark.png: a band across the
-         screen the distraction is on, over a 56% black scrim (NoticeScrim). The
-         band is tinted to 92% (NoticeBand) with no blur, so its text passes
-         over the brightest game. The small ring with the time left and the
-         sprint glow, then "Basalt, Soft, your plan for this sprint", the plan
-         as the headline, the blocklist fact, Soft's promise, three buttons and
-         the lock bar. No red, no alarm icon, nothing that shakes.
+         The centred notice keeps the app and time visible together. The
+         opaque-enough NoticeBand tint protects the words over bright games.
 
          The input guard (DESIGN_SYSTEM.md Part A, Interruptions) lives in the
          code-behind: no default or cancel button, focus on the band, Enter
@@ -100,57 +95,14 @@
     <Grid x:Name="Root">
         <!-- The band. It takes the initial focus, not a button: Focusable, with
              no focus ring of its own, and the first stop before the buttons. -->
-        <Border x:Name="Band" VerticalAlignment="Center"
-                Background="{DynamicResource NoticeBand}"
-                BorderBrush="{DynamicResource Hairline}" BorderThickness="0,0,0,1"
+        <Border x:Name="Band" VerticalAlignment="Center" HorizontalAlignment="Center"
+                CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource NoticeBand}"
+                BorderBrush="{DynamicResource Hairline}" BorderThickness="1"
                 Focusable="True" FocusVisualStyle="{x:Null}">
             <Grid>
-                <!-- One light from above: a lit top edge, never a coloured shadow. -->
-                <Border VerticalAlignment="Top" Height="1" Background="{DynamicResource Highlight3}"
-                        IsHitTestVisible="False"/>
-
-                <Grid x:Name="BandContent" HorizontalAlignment="Center" Margin="40,44,40,40">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="148"/>
-                        <ColumnDefinition Width="48"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- ============================== the small ring and its glow -->
-                    <Grid Grid.Column="0" Width="148" Height="148" VerticalAlignment="Center">
-                        <!-- The sprint glow: the notice only shows while a sprint
-                             runs, and it never pulses (Part A, Depth). -->
-                        <Ellipse Width="244" Height="244" Margin="-48" IsHitTestVisible="False"
-                                 Fill="{DynamicResource GlowGradient}"/>
-                        <!-- Today's ring (#431) drawn at 222 and scaled to 148:
-                             the track, then the time left in RingGradient with
-                             round caps through the shared ProgressArc. -->
-                        <Viewbox Stretch="Uniform">
-                            <Grid Width="222" Height="222">
-                                <Ellipse Width="222" Height="222" Stroke="{DynamicResource Track}" StrokeThickness="12"/>
-                                <Path x:Name="RingArc" Stroke="{DynamicResource RingGradient}" StrokeThickness="12"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Data="{Binding RingRemaining, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ProgressArc}}"
-                                      Visibility="{Binding RingRemaining, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PositiveVis}}"/>
-                            </Grid>
-                        </Viewbox>
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <!-- "14:50", with "14 minutes left in this sprint" as its
-                                 spoken name (set in the code-behind). -->
-                            <TextBlock x:Name="TimeLeftText" FontFamily="{StaticResource FontStackDisplay}"
-                                       FontSize="30" FontWeight="SemiBold" LineHeight="34"
-                                       LineStackingStrategy="BlockLineHeight"
-                                       Typography.NumeralAlignment="Tabular"
-                                       Foreground="{DynamicResource Ink}" HorizontalAlignment="Center"
-                                       AutomationProperties.AutomationId="SoftOverlayTimeLeft"/>
-                            <TextBlock Text="left" Style="{StaticResource Body}" FontSize="13" LineHeight="18"
-                                       HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
-
-                    <!-- =================================== the words and the buttons -->
-                    <StackPanel x:Name="TextColumn" Grid.Column="2" VerticalAlignment="Center" MaxWidth="1000">
-                        <StackPanel Orientation="Horizontal">
+                <Grid x:Name="BandContent" HorizontalAlignment="Center" Margin="34,32">
+                    <StackPanel x:Name="TextColumn" VerticalAlignment="Center" MaxWidth="740">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <Image Source="{StaticResource BrandMarkTile}" Width="18" Height="18"
                                    Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <!-- "Basalt, Soft, your plan for this sprint"; Basalt at full
@@ -158,23 +110,34 @@
                             <TextBlock x:Name="EyebrowText" Style="{StaticResource Body}" FontSize="15" LineHeight="20"
                                        VerticalAlignment="Center" TextWrapping="NoWrap"
                                        AutomationProperties.AutomationId="SoftOverlayEyebrow"/>
+                            <Viewbox Width="16" Height="16" Margin="16,0,6,0">
+                                <Grid Width="222" Height="222">
+                                    <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="20"/>
+                                    <Path Data="{Binding RingRemaining, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ProgressArc}}"
+                                          Stroke="{DynamicResource Primary}" StrokeThickness="20" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
+                            </Viewbox>
+                            <TextBlock x:Name="TimeLeftText" Style="{StaticResource Body}" Margin="0,0,4,0"
+                                       Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Ink}"
+                                       AutomationProperties.AutomationId="SoftOverlayTimeLeft"/>
+                            <TextBlock Text="left" Style="{StaticResource Body}"/>
                         </StackPanel>
 
                         <!-- The plan as the headline. Collapsed with no plan, when the
                              sentence below takes the headline's place. -->
-                        <TextBlock x:Name="IntentionText" Style="{StaticResource H1}" FontSize="52" LineHeight="60"
+                        <TextBlock x:Name="IntentionText" Style="{StaticResource H1}" FontSize="36" LineHeight="44" TextAlignment="Center"
                                    TextWrapping="Wrap" Margin="0,6,0,10" Visibility="Collapsed"
                                    AutomationProperties.AutomationId="SoftOverlayIntention"/>
 
                         <!-- "Charmap is on your blocklist until 10:19 PM." as the line
                              under a plan, or the headline itself with no plan. -->
-                        <TextBlock x:Name="SentenceText" Style="{StaticResource Body}" FontSize="20" LineHeight="28"
+                        <TextBlock x:Name="SentenceText" TextAlignment="Center" Style="{StaticResource Body}" FontSize="18" LineHeight="26"
                                    Foreground="{DynamicResource Ink}" TextWrapping="Wrap"
                                    AutomationProperties.AutomationId="SoftOverlayText"/>
 
                         <!-- Soft's promise, in the one place it is worded
                              (SoftOverlayCopy), and the try count from the second try. -->
-                        <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <WrapPanel HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,4,0,0">
                             <TextBlock x:Name="NoteText" Text="{x:Static models:SoftOverlayCopy.CloseNote}"
                                        Style="{StaticResource Body}" FontSize="15" LineHeight="22"
                                        TextWrapping="Wrap" Margin="0,0,6,0"
@@ -190,26 +153,28 @@
                              because closing the browser would close every tab. Allow
                              keeps its own longer wait. Each label is fixed-width enough
                              that the countdown never moves a button. -->
-                        <StackPanel x:Name="ButtonRow" Orientation="Horizontal" Margin="0,26,0,0">
-                            <Button x:Name="BackToWorkButton" Style="{StaticResource NoticeLocked}"
-                                    Content="Back to work" Click="OnBackToWork"
-                                    AutomationProperties.AutomationId="SoftOverlayBackToWorkButton"
-                                    AutomationProperties.Name="Back to work"/>
-                            <!-- Configure names the app: "Close Discord". -->
-                            <Button x:Name="CloseButton" Style="{StaticResource NoticeLocked}" Content="Close"
-                                    Click="OnCloseIt"
-                                    AutomationProperties.AutomationId="SoftOverlayCloseButton"/>
-                            <Button x:Name="AllowButton" Style="{StaticResource NoticeLocked}" Content="Allow 5 minutes"
-                                    MinWidth="236" Click="OnAllowFiveMinutes"
-                                    AutomationProperties.AutomationId="SoftOverlayAllowButton"
-                                    AutomationProperties.Name="Allow 5 minutes"/>
-                        </StackPanel>
+                        <Viewbox StretchDirection="DownOnly" Margin="0,24,0,0">
+                            <StackPanel x:Name="ButtonRow" HorizontalAlignment="Center" Orientation="Horizontal">
+                                <Button x:Name="BackToWorkButton" Style="{StaticResource NoticeLocked}"
+                                        Content="Back to work" Click="OnBackToWork"
+                                        AutomationProperties.AutomationId="SoftOverlayBackToWorkButton"
+                                        AutomationProperties.Name="Back to work"/>
+                                <!-- Configure names the app: "Close Discord". -->
+                                <Button x:Name="CloseButton" Style="{StaticResource NoticeLocked}" Content="Close"
+                                        Click="OnCloseIt"
+                                        AutomationProperties.AutomationId="SoftOverlayCloseButton"/>
+                                <Button x:Name="AllowButton" Style="{StaticResource NoticeLocked}" Content="Allow 5 minutes"
+                                        MinWidth="236" Click="OnAllowFiveMinutes"
+                                        AutomationProperties.AutomationId="SoftOverlayAllowButton"
+                                        AutomationProperties.Name="Allow 5 minutes"/>
+                                </StackPanel>
+                        </Viewbox>
 
                         <!-- The lock bar: a lock, a bar filling over the lock, and
                              "Buttons unlock in 0.9 s"; then how to answer. Under
                              reduced motion the bar is hidden and the text still says
                              the wait applies. -->
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0" Height="20">
+                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,14,0,0" Height="20">
                             <TextBlock x:Name="LockIcon" Text="{StaticResource IconLock}" Style="{StaticResource IconSmall}"
                                        Foreground="{DynamicResource InkDim}" Margin="0,0,14,0"/>
                             <Border x:Name="LockTrack" Width="168" Height="4" CornerRadius="2"

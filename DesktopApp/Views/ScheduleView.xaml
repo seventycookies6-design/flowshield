@@ -5,19 +5,7 @@
              xmlns:views="clr-namespace:FlowShield.Views"
              xmlns:models="clr-namespace:FlowShield.Models"
              x:Name="Root">
-    <!-- Plans' Schedules and Templates sections (#433), which replaced the
-         Schedule page. Side by side when there is room, stacked when there is
-         not. Each row has its Edit; editing opens in the same section (a
-         schedule under the rows, a template under the header), with Delete
-         inside the editor rather than on every row. No
-         Primary button anywhere on Plans: saving is a secondary action here.
-         The page scrolls (PlansView); nothing in here scrolls on its own. -->
-    <inf:AdaptiveColumns MinColumnWidth="400" MaxColumns="2" Spacing="24">
-
-        <!-- ============================================================ schedules -->
-        <!-- Top-aligned, as the Templates card is: side by side, the shorter
-             card keeps its own height instead of stretching to match the one
-             with an editor open (overhaul item 29). -->
+    <StackPanel>
         <Border x:Name="SchedulesCard" Style="{StaticResource Card}" Padding="20,16,20,16" VerticalAlignment="Top">
             <StackPanel>
                 <Grid Margin="0,0,0,4">
@@ -26,10 +14,10 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <WrapPanel VerticalAlignment="Center">
-                        <TextBlock Text="Schedules" Style="{StaticResource CardTitle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                        <TextBlock Text="Start by themselves." Style="{StaticResource Body}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Your week" Style="{StaticResource CardTitle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <TextBlock Text="Repeats weekly" Style="{StaticResource Body}" VerticalAlignment="Center"/>
                     </WrapPanel>
-                    <Button Grid.Column="1" Style="{StaticResource BtnCompact}" Margin="12,0,0,0"
+                    <Button Grid.Column="1" Style="{StaticResource BtnPrimary}" Margin="12,0,0,0"
                             Command="{Binding AddScheduleCommand}"
                             AutomationProperties.AutomationId="AddScheduleButton"
                             AutomationProperties.Name="Add schedule">
@@ -41,24 +29,56 @@
                     </Button>
                 </Grid>
 
+                <ItemsControl ItemsSource="{Binding Week}" Margin="0,16,0,16" IsTabStop="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="3,0" Padding="4,14" CornerRadius="{StaticResource RadiusControl}"
+                                    Background="{DynamicResource Control}" BorderThickness="1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Primary}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Weekday}" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Date}" Style="{StaticResource Label}" FontSize="18" HorizontalAlignment="Center" Margin="0,6,0,10"
+                                               Typography.NumeralAlignment="Tabular"/>
+                                    <ItemsControl ItemsSource="{Binding Starts}" IsTabStop="False" MinHeight="46">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource PrimarySoft}" CornerRadius="{StaticResource RadiusChip}" Margin="0,2" Padding="0,2">
+                                                    <TextBlock Text="{Binding Time}" Style="{StaticResource Caption}" Foreground="{DynamicResource Ink}"
+                                                               HorizontalAlignment="Center" ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Description}"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <!-- sleep blocking: the nightly window, as a row like the others -->
                 <Grid Margin="0,12,0,12" DataContext="{Binding Sleep}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <CheckBox Grid.Column="0" Style="{StaticResource SwitchStated}" VerticalAlignment="Center" Margin="0,0,16,0"
-                              IsChecked="{Binding IsEnabled}"
-                              IsEnabled="{Binding HasAccess}"
-                              AutomationProperties.AutomationId="SleepBlockToggle"
-                              AutomationProperties.Name="Sleep blocking"/>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="Sleep blocking" Style="{StaticResource Body}" Foreground="{DynamicResource Ink}"/>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="Sleep blocking" Style="{StaticResource Body}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding RowDetail}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                    AutomationProperties.AutomationId="SleepWindowText"/>
                     </StackPanel>
-                    <Button Grid.Column="2" Style="{StaticResource BtnCompact}" Margin="12,0,0,0"
+                    <Button Grid.Column="1" Style="{StaticResource BtnCompact}" Margin="12,0,16,0"
                             VerticalAlignment="Center"
                             Command="{Binding DataContext.EditSleepCommand, ElementName=Root}"
                             AutomationProperties.AutomationId="EditSleepBlockingButton"
@@ -69,6 +89,11 @@
                             <TextBlock Text="Edit" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <CheckBox Grid.Column="2" Style="{StaticResource SwitchStated}" VerticalAlignment="Center"
+                              IsChecked="{Binding IsEnabled}"
+                              IsEnabled="{Binding HasAccess}"
+                              AutomationProperties.AutomationId="SleepBlockToggle"
+                              AutomationProperties.Name="Sleep blocking"/>
                 </Grid>
 
                 <!-- the sleep window's own settings, under its row -->
@@ -84,23 +109,18 @@
                                 <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource Edge}"/>
                                 <Grid Margin="0,12,0,12">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox Grid.Column="0" Style="{StaticResource SwitchStated}" VerticalAlignment="Center" Margin="0,0,16,0"
-                                              IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                              IsEnabled="{Binding DataContext.CanEdit, ElementName=Root}"
-                                              AutomationProperties.AutomationId="{Binding Id, StringFormat=ScheduleEnabled_{0}}"
-                                              AutomationProperties.Name="{Binding TemplateName, StringFormat=The {0} schedule}"/>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding TemplateName}" Style="{StaticResource Body}" Foreground="{DynamicResource Ink}"
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding TemplateName}" Style="{StaticResource Body}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"
                                                    TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                                    AutomationProperties.AutomationId="{Binding Id, StringFormat=ScheduleRow_{0}}"
                                                    AutomationProperties.Name="{Binding Summary}"/>
                                     </StackPanel>
-                                    <Button Grid.Column="2" Style="{StaticResource BtnCompact}" Margin="12,0,0,0"
+                                    <Button Grid.Column="1" Style="{StaticResource BtnCompact}" Margin="12,0,16,0"
                                             VerticalAlignment="Center"
                                             Command="{Binding DataContext.EditScheduleCommand, ElementName=Root}"
                                             CommandParameter="{Binding}"
@@ -112,6 +132,11 @@
                                             <TextBlock Text="Edit" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
+                                    <CheckBox Grid.Column="2" Style="{StaticResource SwitchStated}" VerticalAlignment="Center"
+                                              IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                              IsEnabled="{Binding DataContext.CanEdit, ElementName=Root}"
+                                              AutomationProperties.AutomationId="{Binding Id, StringFormat=ScheduleEnabled_{0}}"
+                                              AutomationProperties.Name="{Binding TemplateName, StringFormat=The {0} schedule}"/>
                                 </Grid>
                             </Grid>
                         </DataTemplate>
@@ -213,7 +238,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Templates" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Presets" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
                     <Button Grid.Column="1" Style="{StaticResource BtnCompact}" Margin="12,0,0,0"
                             Command="{Binding NewTemplateCommand}"
                             AutomationProperties.AutomationId="NewTemplateButton"
@@ -428,5 +453,5 @@
                            Visibility="{Binding TemplateStatusText, Converter={StaticResource NonEmptyVis}}"/>
             </StackPanel>
         </Border>
-    </inf:AdaptiveColumns>
+    </StackPanel>
 </UserControl>

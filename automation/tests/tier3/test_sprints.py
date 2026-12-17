@@ -580,3 +580,38 @@ class TestTodayRedesign431:
             assert "at Soft" in fresh_app.session_state(), "and at its shield"
         finally:
             fresh_app.cancel_sprint()
+
+
+class TestTodayQuickSetup:
+    def test_quick_lengths_and_custom_setup_share_one_selection(self, fresh_app):
+        fresh_app.navigate_to_tab("Today")
+        for minutes in (15, 25, 45, 60):
+            fresh_app.choose(f"TodayLength_{minutes}")
+            assert fresh_app.text_of("SprintTimerText") == f"{minutes}:00"
+            assert not fresh_app.exists("SetupPanelDone", timeout=0.3)
+        fresh_app.click("SprintOptionsToggle")
+        assert fresh_app.is_selected("SprintLength_60")
+        fresh_app.choose("SprintLength_25")
+        fresh_app.click("SetupPanelDone")
+        assert fresh_app.is_selected("TodayLength_25")
+
+    def test_plans_tabs_reveal_only_the_chosen_section(self, fresh_app):
+        fresh_app.navigate_to_tab("Today")
+        fresh_app.click("UpNextScheduleLink")
+        for tab, marker, other in (
+            ("Schedules", "AddScheduleButton", "NewTemplateButton"),
+            ("Presets", "NewTemplateButton", "NewProfileButton"),
+            ("Blocklists", "NewProfileButton", "AddScheduleButton"),
+        ):
+            fresh_app.choose(f"Plans{tab}Tab")
+            assert fresh_app.exists(marker, open_editors=False)
+            assert not fresh_app.exists(other, timeout=0.4, open_editors=False)
+
+    def test_the_intention_and_shield_pickers_open_in_place(self, fresh_app):
+        fresh_app.navigate_to_tab("Today")
+        for toggle, field in (("ShieldPicker", "Shield_Sealed"), ("IntentionToggle", "IntentionInput")):
+            assert not fresh_app.exists(field, timeout=0.4, open_editors=False)
+            fresh_app.click(toggle)
+            assert fresh_app.exists(field, open_editors=False)
+            fresh_app.click(toggle)
+            assert not fresh_app.exists(field, timeout=0.4, open_editors=False)

@@ -90,10 +90,27 @@ class TestBreaksAndCycles:
             "a completed sprint must offer a break"
         assert cycle_app.text_of("BreakPanelTitle") == "Take a break"
         assert "5 minutes" in cycle_app.text_of("BreakPanelText")
+        assert cycle_app.text_of("StartBreakButton") == "Take a 5 min break"
         for control in ("StartBreakButton", "StartNextSprintButton"):
             assert cycle_app.exists(control, timeout=3), f"{control} is missing from the card"
         # #431: no Skip break on the offer; starting the next sprint is the skip.
         assert not cycle_app.exists("SkipBreakButton", timeout=1), "the offer has no Skip break"
+
+        # The offer can stay up while the user edits their break in Settings.
+        cycle_app.navigate_to_tab("Settings")
+        cycle_app.click("SettingsNav_Focus")
+        cycle_app.set_text("ShortBreakMinutesInput", "8")
+        cycle_app.navigate_to_tab("Today")
+        assert cycle_app.text_of("StartBreakButton") == "Take an 8 min break"
+        assert "8 minutes" in cycle_app.text_of("BreakPanelText")
+
+        # A short window must show the countdown after the offer disappears.
+        import ctypes
+        assert ctypes.windll.user32.MoveWindow(cycle_app.window.handle, 0, 0, 800, 540, True)
+        cycle_app.click("StartBreakButton")
+        assert cycle_app.exists("SkipBreakButton", timeout=3)
+        timer = cycle_app.element("SprintTimerText").rectangle()
+        assert cycle_app.element("PageTitle").rectangle().bottom <= timer.top < cycle_app.window.rectangle().bottom
 
     def test_a_sprint_ended_early_offers_no_break(self, fresh_app):
         """A normal 15-minute sprint, ended by hand after its grace period."""

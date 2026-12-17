@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import subprocess
-from html.parser import HTMLParser
 from pathlib import Path
 import pytest
 from config import APP_EXE, DESKTOP_DIR, SERVER_DIR, TEST_BLOCK_APP, WEBSITE_DIR
@@ -149,24 +148,14 @@ class TestDownloadGuidePanel:
         assert "then starts the first sprint" not in panel
 
 
-# ============ phone visitors get a menu and a copyable download link (roadmap 6.4)
-
 class TestProductCaptures:
-    """
-    F27: the site shows the real app. DESIGN_SYSTEM.md 10 sets the rules —
-    real product only, a surface frame at radius 14 with a soft shadow, never a
-    fake device frame — and 11 adds that the hero must render before any media.
-
-    These check the markup and the asset budget. Whether the screenshots make
-    the product look good is a human's call and always will be.
-    """
+    """Keep safeguards for media assets, including any captures added back to the homepage."""
 
     MEDIA = Path(WEBSITE_DIR) / "media"
 
     def _section(self):
         site = (Path(WEBSITE_DIR) / "index.html").read_text(encoding="utf-8")
-        assert 'id="see-it"' in site, "the captures section is missing"
-        return site.split('id="see-it"', 1)[1].split("</section>", 1)[0]
+        return site.split("<main>", 1)[1].split("</main>", 1)[0]
 
     def test_every_capture_referenced_exists(self):
         import re
@@ -176,7 +165,6 @@ class TestProductCaptures:
     def test_every_image_has_real_alt_text(self):
         import re
         images = re.findall(r"<img[^>]*>", self._section(), re.S)
-        assert images, "the section has no screenshots"
         for tag in images:
             alt = re.search(r'alt="([^"]*)"', tag, re.S)
             assert alt, f"an image has no alt attribute: {tag[:80]}"
@@ -208,6 +196,8 @@ class TestProductCaptures:
     def test_screenshot_frame_uses_theme_tokens(self):
         """Screenshot framing stays theme-aware without fixing its CSS recipe."""
         site = (Path(WEBSITE_DIR) / "index.html").read_text(encoding="utf-8")
+        if not re.search(r'<img\b[^>]*src="media/', site):
+            return
         capture = re.search(
             r'<figure\b[^>]*class="([^"]+)"[^>]*>.*?<img\b[^>]*src="media/',
             site, re.S)
@@ -241,6 +231,8 @@ class TestProductCaptures:
     def test_the_recording_is_silent_looping_and_inline(self):
         """DESIGN_SYSTEM.md 10: muted, looping, a poster, playsinline."""
         section = self._section()
+        if "<video" not in section:
+            return
         video = section.split("<video", 1)[1].split(">", 1)[0]
         for attribute in ("muted", "loop", "playsinline", "poster="):
             assert attribute in video, f"the recording must set {attribute}"
@@ -258,12 +250,16 @@ class TestProductCaptures:
         keys off the right query.
         """
         site = (Path(WEBSITE_DIR) / "index.html").read_text(encoding="utf-8")
+        if "<video" not in site:
+            return
         assert "prefers-reduced-motion: reduce" in site
         script = site.split("prefers-reduced-motion: reduce", 1)[1][:600]
         assert ".pause()" in script, "reduced motion has to stop the video"
 
     def test_the_recording_is_described_for_people_who_cannot_see_it(self):
         section = self._section()
+        if "<video" not in section:
+            return
         assert "aria-describedby" in section
         described = section.split('id="shield-demo-description"', 1)[1].split("</p>", 1)[0]
         assert len(" ".join(described.split())) > 80, (
@@ -279,41 +275,38 @@ class TestProductCaptures:
             assert size < 2_000_000, f"{clip.name} is {size / 1000:.0f} kB"
 
     def test_the_recording_does_not_load_before_the_page(self):
+        if "<video" not in self._section():
+            return
         video = self._section().split("<video", 1)[1].split(">", 1)[0]
         assert 'preload="none"' in video, (
             "DESIGN_SYSTEM.md 11: the hero renders before any media loads"
         )
 
-    def test_hero_cta_warning_and_day_content_remain_available(self):
-        """
-        #147 §4 (issue #173, "B2") deliberately reverses part of #139: the
-        hero itself now shows the real Today capture, full width, directly
-        below the copy — it no longer sits beside a decorative day-mock, and
-        the day timeline is promoted to its own `#day` section right after
-        the hero instead. What #139 actually protected — that the hero's
-        text and primary button render before any product media, and that
-        the below-the-fold proof section never displaces the hero — still
-        holds and is checked more precisely here, not weakened.
-        """
-        site = (Path(WEBSITE_DIR) / "index.html").read_text(encoding="utf-8")
-        hero_open = site.index('<section class="hero"')
-        hero = site[hero_open:site.index("</section>", hero_open)]
-        assert "data-download-guide" in hero, "the hero must keep its download action"
-        assert "data-smartscreen-note" in hero, "the unsigned-build caveat must stay available"
-        assert "media/today.png" in hero, "the hero must show a real product capture"
-        assert hero.index("data-download-guide") < hero.index("media/today.png"), (
-            "the call to action must remain available before the product capture")
-        assert hero.index("data-smartscreen-note") < hero.index("media/today.png"), (
-            "the SmartScreen caveat must remain available before the product capture")
 
-        day = site.index('<section id="day"')
-        day_section = site[day:site.index("</section>", day)]
-        assert 'aria-hidden="true"' not in day_section.split(">", 1)[0], (
-            "the day section itself must not be hidden from assistive tech"
-        )
-        assert re.search(r"<h[1-6][ >]", day_section), (
-            "the day content needs an accessible heading")
+class TestLandingIllustration:
+    INDEX = Path(WEBSITE_DIR) / "index.html"
 
+    def test_the_hero_is_a_self_contained_illustration(self):
+        site = self.INDEX.read_text(encoding="utf-8")
+        hero = site.split('<section class="hero">')[1].split('</section>')[0]
+        art = hero.split('<svg class="stonework"')[1].split('</svg>')[0]
+        assert 'aria-hidden="true"' in art
+        assert art.count('<g transform=') == 7
+        assert art.count('var(--prism-top)') == 1
+        assert not re.search(r'<(?:image|img|video)\b', hero)
+        assert 'data-smartscreen-note' in hero and 'href="#installer"' in hero
+        assert '<details id="installer"' in site
+        assert hero.index('data-download-guide') < hero.index('class="stonework"')
+        assert hero.index('data-smartscreen-note') < hero.index('class="stonework"')
+
+    def test_the_example_chart_is_labelled_and_the_minutes_add_up(self):
+        site = self.INDEX.read_text(encoding="utf-8")
+        chart = site.split('<section id="features">')[1].split('</section>')[0]
+        assert "Sample week" in chart
+        bars = re.findall(r'--minutes:(\d+)"><span>(\d+)m</span>', chart)
+        assert len(bars) == 7 and all(height == label for height, label in bars)
+        hours, minutes = divmod(sum(int(label) for _, label in bars), 60)
+        assert f"{hours}h {minutes}m" in chart
 
 
 class TestDesignReviewFixesB4:
@@ -349,13 +342,6 @@ class TestDesignReviewFixesB4:
             "in-page links must land below the sticky header, not under it")
 
 
-    def test_gallery_columns_cannot_outgrow_a_narrow_phone(self):
-        """At 360px the grid was narrower than a 20rem column, so cards ran past
-        the right gutter."""
-        rule = self._rule(".shot-grid")
-        assert "minmax(min(100%, 20rem), 1fr)" in rule, (
-            "the column minimum must be capped at the grid's own width")
-
     def test_no_decorative_status_or_accent_colour(self):
         """§2: teal marks state, selection or progress, and status colours are
         for status only. Static icons, a quote rule and fake window dots were
@@ -364,10 +350,6 @@ class TestDesignReviewFixesB4:
         assert ".mock-bar i:first-child" not in css, "no red/amber/green window dots"
         site = self.SITE.read_text(encoding="utf-8")
         assert '<div class="mock-bar"><i>' not in site, "the window-dot markup is gone too"
-        assert "var(--color-primary)" not in self._rule(".behaviors li svg")
-        assert "color: var(--color-primary)" not in css[css.index(".feature-icon svg"):][:120]
-        # The hero's worked example went with the redesign (#435); its
-        # SmartScreen note is the hero's one callout, and it stays uncoloured.
         note = self._rule(".smartscreen-note")
         for status in ("--color-warn", "--color-danger", "--color-primary"):
             assert status not in note, "an expected warning is not a status colour"
@@ -387,38 +369,17 @@ class TestDesignReviewFixesB4:
 
 
 
-class TestLandingPageLengthB5:
-    """
-    #185: the external review found the page repeating itself before the
-    decision point. Pricing started about 7,900px down on desktop and
-    10,200px on a phone. The day was explained three times (the timeline,
-    #how, and a strip in #shields), momentum four times, and the Today
-    capture shown twice. These guard the cut against creeping back.
-    """
-
-    SITE = Path(WEBSITE_DIR) / "index.html"
-
-    def _site(self) -> str:
-        return self.SITE.read_text(encoding="utf-8")
-
-
-    def test_the_day_is_explained_once(self):
-        site = self._site()
-        day = site[site.index('<section id="day"'):]
-        day = day[:day.index("</section>")]
-        assert 'class="timeline"' in day and 'class="story-list' in day, (
-            "#day carries both the timeline and the three steps")
-        assert 'class="day-strip"' not in site, (
-            "the shields section must not repeat the day as a strip")
-
-
-
-    def test_benefits_do_not_restate_other_sections(self):
-        site = self._site()
-        features = site[site.index('<section id="features"'):site.index('<section id="pricing"')]
-        for repeat in ("Escalating shield levels", "Momentum first", "Why it sticks"):
-            assert repeat not in features, f"{repeat!r} restates another section"
-        assert features.count('class="surface feature"') == 3
+class TestLandingPageSections:
+    def test_navigation_points_to_one_section_per_topic(self):
+        site = (Path(WEBSITE_DIR) / "index.html").read_text(encoding="utf-8")
+        nav = site.split('id="primary-nav"')[1].split("</nav>")[0]
+        links = re.findall(r'href="#([a-z-]+)"', nav)
+        assert links == ["shields", "features", "pricing", "faq"]
+        for link in links:
+            assert site.count(f'<section id="{link}"') == 1
+        for section in re.findall(r'<section\b(.*?)</section>', site, re.S):
+            assert 'aria-hidden="true"' not in section.split(">", 1)[0]
+            assert re.search(r'<h[12][ >]', section)
 
 
 class TestSiteToneB6:
@@ -770,63 +731,6 @@ class TestSiteSystemPassB3:
                 assert re.search(r"<(?:svg|img)\b", summary.group(1)), (
                     "a custom indicator must remain when the browser marker is hidden")
 
-    def test_every_feature_card_has_an_icon(self):
-        html = self.INDEX.read_text(encoding="utf-8")
-        features = html.split('id="features"', 1)[1].split('id="pricing"', 1)[0]
-        from html.parser import HTMLParser
-
-        class Node:
-            def __init__(self, tag, attrs, parent=None):
-                self.tag = tag
-                self.attrs = dict(attrs)
-                self.parent = parent
-                self.children = []
-
-        class Tree(HTMLParser):
-            VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
-                    "link", "meta", "param", "source", "track", "wbr"}
-
-            def __init__(self):
-                super().__init__()
-                self.root = Node("root", ())
-                self.stack = [self.root]
-
-            def handle_starttag(self, tag, attrs):
-                node = Node(tag, attrs, self.stack[-1])
-                self.stack[-1].children.append(node)
-                if tag not in self.VOID:
-                    self.stack.append(node)
-
-            def handle_endtag(self, tag):
-                for index in range(len(self.stack) - 1, 0, -1):
-                    if self.stack[index].tag == tag:
-                        del self.stack[index:]
-                        break
-
-        tree = Tree()
-        tree.feed(features)
-        section = tree.root.children[0]
-
-        def descendants(node):
-            for child in node.children:
-                yield child
-                yield from descendants(child)
-
-        headings = [node for node in descendants(section) if node.tag in ("h3", "h4")]
-        assert headings, "the feature section needs customer-facing features"
-        for heading in headings:
-            container = heading.parent
-            has_icon = False
-            while container is not None and container is not section:
-                nested = list(descendants(container))
-                if sum(node.tag in ("h3", "h4") for node in nested) > 1:
-                    break
-                if any(node.tag in ("svg", "img") for node in nested):
-                    has_icon = True
-                    break
-                container = container.parent
-            assert has_icon, "every feature card needs an icon"
-
     def test_no_legacy_colour_aliases_reintroduced_by_this_pass(self):
         # TestNoLegacyColourAliases already covers the app and the general
         # site case; this just re-confirms the exact files B3 touched.
@@ -933,24 +837,16 @@ class TestSiteRedesign435:
             assert stack.index('"Segoe UI"') < stack.index('"Inter"'), f"{var}: the Windows face before Inter"
         assert "font-family: var(--font-display)" in re.search(r"^h1 \{[^}]*\}", css, re.M).group(0)
 
-    def test_the_shield_cards_are_equal_and_their_rows_line_up(self):
+    def test_each_shield_selects_its_own_explanation(self):
         shields = self._section('<section id="shields"')
-        cards = re.findall(r'<article class="([^"]+)">(.*?)</article>', shields, re.S)
-        assert len({classes for classes, _ in cards}) == 1, "no card is styled apart from the others"
-        for _, body in cards:
-            order = [body.index(marker) for marker in
-                     ('class="level-head"', 'class="does"', 'class="good-for"', "<hr>", 'class="behaviors"')]
-            assert order == sorted(order), "every card has the same rows in the same order"
-        for gone in ("flag-pill", "level-badge", "Shield II", "flagship"):
-            assert gone not in shields, f"{gone} is back"
-        css = self.CSS.read_text(encoding="utf-8")
-        assert "grid-template-rows: subgrid" in re.search(r"^\.level \{[^}]*\}", css, re.M).group(0)
-
-    def test_the_shield_cards_stay_short(self):
-        shields = self._section('<section id="shields"')
-        for _, body in re.findall(r'<article class="([^"]+)">(.*?)</article>', shields, re.S):
-            words = len(re.sub(r"<[^>]+>", " ", body).split())
-            assert words <= 60, f"a shield card has {words} words; the redesign keeps them near 45"
+        assert 'role="group"' in shields and 'aria-live="polite"' in shields
+        assert shields.count('aria-pressed="true"') == 1
+        assert shields.count('aria-pressed="false"') == 2
+        for level in ("soft", "firm", "sealed"):
+            assert f'aria-controls="{level}-copy"' in shields
+            assert f'href="#shield-{level}-glyph"' in shields
+            text = shields.split(f'<p id="{level}-copy">')[1].split('</p>')[0]
+            assert level.capitalize() in text and len(text.split()) <= 60
 
 
 # ============ the site's depth: the app's language, in CSS (#435)

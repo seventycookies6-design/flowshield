@@ -4,12 +4,6 @@ using FlowShield.ViewModels;
 
 namespace FlowShield.Views;
 
-/// <summary>
-/// Plans (#433): the Blocklists, Schedules and Templates sections in one
-/// scrolling page. Opening it at a section (Today's "Edit schedules", "Edit
-/// templates", the setup panel's "Edit blocklists") scrolls that section to
-/// the top of the page.
-/// </summary>
 public partial class PlansView : UserControl
 {
     private MainViewModel? _main;
@@ -17,6 +11,7 @@ public partial class PlansView : UserControl
     public PlansView()
     {
         InitializeComponent();
+        SchedulesTab.IsChecked = true;
         DataContextChanged += (_, e) =>
         {
             if (_main is not null) _main.PlansSectionRequested -= OnSectionRequested;
@@ -33,17 +28,23 @@ public partial class PlansView : UserControl
 
     private void OnSectionRequested(object? sender, PlansSection section)
     {
-        // After layout: the page may only just have become visible.
-        Dispatcher.BeginInvoke(() =>
+        var tab = section switch
         {
-            FrameworkElement target = section switch
-            {
-                PlansSection.Schedules => SchedulesSection.SchedulesCard,
-                PlansSection.Templates => SchedulesSection.TemplatesCard,
-                _ => BlocklistsSection,
-            };
-            ScrollToTop(target);
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+            PlansSection.Schedules => SchedulesTab,
+            PlansSection.Templates => TemplatesTab,
+            _ => BlocklistsTab,
+        };
+        tab.IsChecked = true;
+        PageScroll.ScrollToTop();
+    }
+
+    private void OnSectionChecked(object sender, RoutedEventArgs e)
+    {
+        BlocklistsSection.Visibility = sender == BlocklistsTab ? Visibility.Visible : Visibility.Collapsed;
+        SchedulesSection.Visibility = sender == BlocklistsTab ? Visibility.Collapsed : Visibility.Visible;
+        SchedulesSection.SchedulesCard.Visibility = sender == SchedulesTab ? Visibility.Visible : Visibility.Collapsed;
+        SchedulesSection.TemplatesCard.Visibility = sender == TemplatesTab ? Visibility.Visible : Visibility.Collapsed;
+        PageScroll.ScrollToTop();
     }
 
     /// <summary>
@@ -79,13 +80,5 @@ public partial class PlansView : UserControl
                 return (FrameworkElement)node;
         }
         return editor;
-    }
-
-    /// <summary>Scrolls so the element's top sits at the top of the page, or as near as the page allows.</summary>
-    private void ScrollToTop(FrameworkElement element)
-    {
-        if (!element.IsVisible) { PageScroll.ScrollToTop(); return; }
-        var top = element.TransformToAncestor(PageScroll).Transform(new System.Windows.Point(0, 0)).Y;
-        PageScroll.ScrollToVerticalOffset(PageScroll.VerticalOffset + top);
     }
 }

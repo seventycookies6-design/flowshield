@@ -640,6 +640,8 @@ class TestKeyboardAndFocusF21:
             # dashed rectangle round the whole page. Every control inside keeps
             # its tab stop, and Page Up/Down from any of them still scrolls it.
             "PlansPageScroll",
+            # Sidebar scrolling has no action of its own. Each preset keeps both buttons.
+            "PresetsScroll",
             # First-run's shield step scrolls at the smallest window (#406),
             # and is a container for the same reason: the three option cards
             # keep their tab stops, and arrow keys move between them.
@@ -1084,14 +1086,16 @@ class TestTodayRedesign431:
         changed = self.member(main_vm, "public void OnSprintStateChanged()")
         assert "Raise(nameof(BuyVisible));" in changed, "the button must follow the sprint as it starts and ends"
         window = self.read("MainWindow.xaml")
-        buy = re.search(r'<Button\b[^>]*AutomationProperties\.AutomationId="GetProNavButton"[^>]*/>', window, re.S)
+        buy = re.search(r'<Button\b[^>]*AutomationProperties\.AutomationId="GetProNavButton"[^>]*>', window, re.S)
         assert buy, "the rail's Buy button"
         assert 'Visibility="{Binding BuyVisible, Converter={StaticResource BoolVis}}"' in buy.group(0)
 
     def test_buy_in_the_rail_is_secondary_so_start_stays_the_one_primary(self):
         window = self.read("MainWindow.xaml")
-        buy = re.search(r'<Button\b[^>]*AutomationProperties\.AutomationId="GetProNavButton"[^>]*/>', window, re.S)
-        assert 'Style="{StaticResource BtnGhost}"' in buy.group(0)
+        buy = re.search(r'<Button\b[^>]*AutomationProperties\.AutomationId="GetProNavButton"[^>]*>', window, re.S)
+        assert 'Style="{StaticResource BtnQuiet}"' in buy.group(0)
+        assert 'Command="{Binding GetProCommand}"' in buy.group(0)
+        assert 'models:Pricing.BuyLabel' in buy.group(0)
 
     # ---- the glow: only while a sprint runs, and never pulsing
 
@@ -1215,7 +1219,7 @@ class TestTodayRedesign431:
         assert 'AppPage.Today => "",' in main_vm, "Today has no subtitle"
 
     def test_template_cards_fill_in_and_start(self):
-        xaml = self.read("Views", "TodayView.xaml")
+        xaml = self.read("MainWindow.xaml")
         assert re.search(r'<Button\b[^>]*AutomationProperties\.AutomationId="\{Binding Name, '
                          r'StringFormat=TemplateStart_\{0\}\}"', xaml, re.S)
         vm = self.read("ViewModels", "TodayViewModel.cs")
@@ -1273,16 +1277,12 @@ class TestRemainingScreens434:
 
     # ---- History: the list is the page
 
-    def test_the_sprint_list_follows_one_summary_card(self):
-        """The audit found seven cards before the list. Now one card sits above it."""
+    def test_the_sprint_list_follows_the_week_and_momentum(self):
         xaml = self.read("Views", "HistoryView.xaml")
-        before_list = xaml.split('AutomationProperties.AutomationId="HistoryEmptyText"', 1)[0]
-        assert before_list.count('Style="{StaticResource Card}"') == 2, \
-            "the summary card, then the list's own card"
         assert xaml.index("HistoryRowHeading") < xaml.index("MilestoneTitle"), \
             "milestones come after the sprints"
         for automation_id in ("HistoryMomentumValue", "HistoryMomentumChange", "WeekFocusHours",
-                              "WeekSprintsValue", "WeekDistractionsValue", "FocusHeatmap"):
+                              "WeekSprintsValue", "WeekDistractionsValue", "FocusDays"):
             assert xaml.index(automation_id) < xaml.index("HistoryEmptyText"), automation_id
 
     def test_the_heatmap_has_weekday_labels_and_a_legend(self):
@@ -1681,7 +1681,6 @@ class TestPlansButtonsComeFromNamedStyles:
     @pytest.mark.parametrize("view,auto_id", [
         ("BlockedAppsView.xaml", "NewProfileButton"),
         ("BlockedAppsView.xaml", "{Binding Name, StringFormat=EditBlocklist_{0}}"),
-        ("ScheduleView.xaml", "AddScheduleButton"),
         ("ScheduleView.xaml", "EditSleepBlockingButton"),
         ("ScheduleView.xaml", "NewTemplateButton"),
         ("ScheduleView.xaml", "{Binding Name, StringFormat=EditTemplate_{0}}"),

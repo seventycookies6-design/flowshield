@@ -77,11 +77,11 @@ public partial class MainWindow : Window
         PageTitlePanel.Margin = shortWindow ? new Thickness(32, 10, 32, 4) : new Thickness(32, 32, 32, 16);
         PageHost.Margin = shortWindow ? new Thickness(32, 0, 32, 8) : new Thickness(32, 0, 32, 24);
         bool narrow = e.NewSize.Width < CompactRailBelow;
-        // 240 and 16 match the XAML (the §4 rail and 4-based spacing); 72 leaves
+        // 212 and 16 match the XAML (the §4 rail and 4-based spacing); 72 leaves
         // each tab 56px, room for a 20px icon inside its 16px side padding.
-        NavColumn.Width = new GridLength(narrow ? 72 : 240);
+        NavColumn.Width = new GridLength(narrow ? 72 : 212);
         NavDockPanel.Margin = narrow ? new Thickness(8, 24, 8, 16) : new Thickness(16, 24, 16, 16);
-        foreach (var tab in NavTabs.Children.OfType<Button>())
+        foreach (var tab in NavTabs.Children.OfType<Button>().Append(SettingsTab))
         {
             // Icons only: centre the icon, and keep the name available on hover.
             tab.HorizontalContentAlignment = narrow ? HorizontalAlignment.Center : HorizontalAlignment.Left;
@@ -91,6 +91,8 @@ public partial class MainWindow : Window
         NavBrand.Margin = narrow ? new Thickness(0, 0, 0, 24) : new Thickness(8, 0, 0, 24);
         NavBrandText.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         NavBottomPanel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        PresetHeading.Visibility = PresetList.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        PresetIcon.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
         NavTodayLabel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         NavHistoryLabel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         NavPlansLabel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;

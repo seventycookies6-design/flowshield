@@ -295,7 +295,11 @@ class TestASleptThroughBreakNeverStartsASprint:
         button = card[card.rindex("<Button", 0, at):card.index("/>", at)]
         assert 'Command="{Binding EndCycleCommand}"' in button
         assert "Visibility=\"{Binding CyclePaused, Converter={StaticResource BoolVis}}\"" in button
-        assert 'Style="{StaticResource BtnPrimary}"' not in card, "one Primary per view, and it is Start"
+        assert 'Style="{StaticResource BtnPrimary}"' not in card, "no permanently primary button beside Start"
+        view = self.XAML.with_suffix(".xaml.cs").read_text(encoding="utf-8")
+        assert 'vm.JournalPromptVisible ? "BtnPrimary" : "BtnGhost"' in view, (
+            "the break is primary only during the journal prompt"
+        )
 
     def test_no_new_break_is_offered_while_paused(self):
         source = self.TODAY_VM.read_text(encoding="utf-8")

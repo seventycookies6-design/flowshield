@@ -575,9 +575,9 @@ class TestTheMiniTimerIsBoringlyReliable:
         button = re.search(r'<Button\b(?=[^>]*AutomationProperties\.AutomationId="MiniTimerButton")[^>]*>',
                            today, re.S)
         assert button and 'Command="{Binding ShowMiniTimerCommand}"' in button.group(0)
-        assert 'Style="{StaticResource BtnQuiet}"' in button.group(0), "quiet: the running state has no Primary"
-        running = today.split("StopSprintButton")[1].split("SprintDetailsShield")[0]
-        assert "MiniTimerButton" in running, "next to Details and the end button"
+        running = today.split('Visibility="{Binding RunningVisible,')[1].split("SprintDetailsShield")[0]
+        assert all(control in running for control in ("MiniTimerButton", "StopSprintButton", "SprintDetailsToggle"))
+        assert "BtnPrimary" not in running
         window = self.read("MainWindow.xaml.cs")
         menu = window.split("private void BuildTrayMenu(")[1].split("\n    }")[0]
         assert menu.count("MiniTimerCopy.OpenLabel, null, (_, _) => OpenMiniTimer()") == 2, \

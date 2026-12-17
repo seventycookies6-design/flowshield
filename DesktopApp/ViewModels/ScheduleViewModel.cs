@@ -223,6 +223,34 @@ public class ScheduleViewModel : ViewModelBase
     /// <summary>The schedules card's line: a time that didn't parse, or the Sealed lock.</summary>
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
 
+    public record StartSlot(string Time, string Description);
+    public record ScheduleDay(string Weekday, int Date, bool IsToday, StartSlot[] Starts);
+
+    public void RefreshWeek() => Raise(nameof(Week));
+
+    public IEnumerable<ScheduleDay> Week
+    {
+        get
+        {
+            var today = DateTime.Today;
+            var monday = HistoryStats.WeekStart(today);
+            for (var i = 0; i < 7; ++i)
+            {
+                var day = monday.AddDays(i);
+                var starts = Schedules
+                    .Where(row => row.Schedule.Enabled && row.Schedule.Days.Contains(day.DayOfWeek)
+                                  && !row.Schedule.IsSkipped(day))
+                    .OrderBy(row => row.Schedule.StartMinuteOfDay)
+                    .Select(row =>
+                    {
+                        var time = HistoryDates.Time(day.AddMinutes(row.Schedule.StartMinuteOfDay));
+                        return new StartSlot(time, $"{day:D}, {time}, {row.TemplateName}");
+                    }).ToArray();
+                yield return new ScheduleDay(HistoryDates.Weekday(day), day.Day, day == today, starts);
+            }
+        }
+    }
+
     /// <summary>Rebuilds the page from the settings. Run on entering the page and whenever the sprint or tier changes.</summary>
     public void Refresh()
     {
@@ -254,6 +282,7 @@ public class ScheduleViewModel : ViewModelBase
         if (_editingTemplate is not null && !S.Templates.Contains(_editingTemplate)) CancelTemplate();
         if (ScheduleEditorVisible) RebuildTemplateChoices(EditorTemplate?.Id);
 
+        RefreshWeek();
         NextUpText = BuildNextUp(DateTime.UtcNow, TimeZoneInfo.Local);
 
         if (IsSealed) StatusText = SealedText;
@@ -451,6 +480,7 @@ public class ScheduleViewModel : ViewModelBase
 
         row.Schedule.Enabled = enabled;
         _main.SaveSettings();
+        RefreshWeek();
         NextUpText = BuildNextUp(DateTime.UtcNow, TimeZoneInfo.Local);
         _main.Today.DropStaleHeadsUp(DateTime.UtcNow);
         _main.Today.RefreshUpNext(DateTime.UtcNow);

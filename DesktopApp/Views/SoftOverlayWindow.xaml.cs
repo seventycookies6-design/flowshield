@@ -16,7 +16,7 @@ namespace FlowShield.Views;
 
 /// <summary>
 /// The Soft shield's full-screen notice (launch checklist F7, roadmap 1.7),
-/// redesigned as a band across the screen in #432.
+/// with the actions grouped in the centre of the screen.
 ///
 /// A separate topmost window rather than a panel inside MainWindow: the whole
 /// point is that it appears over the distraction, on the monitor the
@@ -150,8 +150,8 @@ public partial class SoftOverlayWindow : Window
             // same fact is not stated twice on one screen).
             SentenceText.Text = SoftOverlayCopy.Headline(plan, sentence);
             SentenceText.Style = (Style)FindResource("H1");
-            SentenceText.FontSize = 52;
-            SentenceText.LineHeight = 60;
+            SentenceText.FontSize = 36;
+            SentenceText.LineHeight = 44;
             SentenceText.Margin = new Thickness(0, 6, 0, 10);
         }
 
@@ -288,8 +288,8 @@ public partial class SoftOverlayWindow : Window
     /// <summary>Keeps the words inside the screen on a narrow or scaled display.</summary>
     private void FitTextColumn()
     {
-        var room = ActualWidth - BandContent.Margin.Left - BandContent.Margin.Right - 148 - 48;
-        TextColumn.MaxWidth = Math.Max(240, Math.Min(1000, room));
+        var room = ActualWidth - BandContent.Margin.Left - BandContent.Margin.Right - 24;
+        TextColumn.MaxWidth = Math.Max(240, Math.Min(740, room));
     }
 
     protected override void OnClosed(EventArgs e)

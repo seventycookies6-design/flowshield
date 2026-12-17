@@ -482,7 +482,7 @@ public class MainViewModel : ViewModelBase
 
     public string TierBadge =>
         IsPro ? "PURCHASED"
-        : IsTrial ? $"TRIAL · {TrialDaysLeft} DAY{(TrialDaysLeft == 1 ? "" : "S")} LEFT"
+        : IsTrial ? $"{TrialDaysLeft} day{(TrialDaysLeft == 1 ? "" : "s")} left in trial"
         : "TRIAL ENDED";
 
     /// <summary>

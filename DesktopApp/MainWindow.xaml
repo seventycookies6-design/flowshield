@@ -40,9 +40,7 @@
 
     <Grid x:Name="RootGrid" SizeChanged="OnSizeChanged">
         <Grid.ColumnDefinitions>
-            <!-- 240px per DESIGN_SYSTEM.md §4's nav-rail width (A2, issue #147);
-                 was 238px, one pixel short of the spec on each of two edges. -->
-            <ColumnDefinition x:Name="NavColumn" Width="240"/>
+            <ColumnDefinition x:Name="NavColumn" Width="212"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -64,33 +62,25 @@
                                VerticalAlignment="Center" Margin="12,0,0,0"/>
                 </StackPanel>
 
-                <!-- tier + upgrade, pinned to the bottom -->
-                <!-- Collapsed as a whole at narrow widths. The Buy button keeps its own
-                     BuyVisible binding: setting Visibility on it from code would replace
-                     that binding and show the button to paying customers. Secondary
-                     since #431, so it never competes with Start sprint (the view's
-                     one Primary), and hidden while a sprint runs. -->
-                <StackPanel x:Name="NavBottomPanel" DockPanel.Dock="Bottom">
-                    <Button Style="{StaticResource BtnGhost}"
-                            Content="{x:Static models:Pricing.BuyLabel}"
-                            Command="{Binding GetProCommand}"
+                <!-- Keep the status readable even when the purchase action is hidden.
+                     The label passes pointer input through to the full-width button. -->
+                <Grid x:Name="NavBottomPanel" DockPanel.Dock="Bottom" Margin="0,12,0,0" MinHeight="40">
+                    <Button Style="{StaticResource BtnQuiet}" HorizontalContentAlignment="Right"
+                            Command="{Binding GetProCommand}" ToolTip="{x:Static models:Pricing.BuyLabel}"
                             AutomationProperties.AutomationId="GetProNavButton"
-                            AutomationProperties.Name="Buy Basalt"
-                            Visibility="{Binding BuyVisible, Converter={StaticResource BoolVis}}"
-                            Margin="0,0,0,12"/>
-
-                    <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Padding="12,4">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                     Fill="{Binding TierBadgeDotKey, Converter={StaticResource ResourceKeyToBrush}}"
-                                     AutomationProperties.AutomationId="TierBadgeDot"
-                                     Margin="0,0,8,0"/>
-                            <TextBlock Text="{Binding TierBadge}" Style="{StaticResource Eyebrow}"
-                                       AutomationProperties.AutomationId="TierBadge"
-                                       Foreground="{DynamicResource InkDim}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                            AutomationProperties.Name="{Binding TierBadge, StringFormat='{}{0}. Buy Basalt'}"
+                            Visibility="{Binding BuyVisible, Converter={StaticResource BoolVis}}">
+                        <TextBlock Style="{StaticResource IconSmall}" Text="{StaticResource IconChevronRight}"/>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center"
+                                IsHitTestVisible="False">
+                        <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                 Fill="{Binding TierBadgeDotKey, Converter={StaticResource ResourceKeyToBrush}}"
+                                 AutomationProperties.AutomationId="TierBadgeDot" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding TierBadge}" Style="{StaticResource Caption}"
+                                   AutomationProperties.AutomationId="TierBadge" Foreground="{DynamicResource InkDim}"/>
+                    </StackPanel>
+                </Grid>
 
                 <!-- tabs -->
                 <StackPanel x:Name="NavTabs" DockPanel.Dock="Top">
@@ -128,20 +118,77 @@
                             <TextBlock x:Name="NavHistoryLabel" Text="History" Margin="12,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-
-                    <Button Style="{StaticResource NavButton}"
-                            Command="{Binding NavigateCommand}" CommandParameter="Settings"
-                            Tag="{Binding IsSettingsPage}"
-                            AutomationProperties.AutomationId="Tab_Settings"
-                            AutomationProperties.Name="Settings">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Style="{StaticResource Icon}" Text="{StaticResource IconSettings}"/>
-                            <TextBlock x:Name="NavSettingsLabel" Text="Settings" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
                 </StackPanel>
 
-                <Grid/>
+                <Button x:Name="SettingsTab" DockPanel.Dock="Bottom" Style="{StaticResource NavButton}"
+                        Command="{Binding NavigateCommand}" CommandParameter="Settings"
+                        Tag="{Binding IsSettingsPage}"
+                        AutomationProperties.AutomationId="Tab_Settings"
+                        AutomationProperties.Name="Settings">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Icon}" Text="{StaticResource IconSettings}"/>
+                        <TextBlock x:Name="NavSettingsLabel" Text="Settings" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <ScrollViewer x:Name="PresetRail" AutomationProperties.AutomationId="PresetsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Focusable="False" Margin="0,20,0,8">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Today.ReadyVisible}" Value="True"/>
+                                        <Condition Binding="{Binding Today.TemplatesVisible}" Value="True"/>
+                                        <Condition Binding="{Binding IsLocked}" Value="False"/>
+                                        <Condition Binding="{Binding FirstRun.IsVisible}" Value="False"/>
+                                        <Condition Binding="{Binding TermsGateVisible}" Value="False"/>
+                                        <Condition Binding="{Binding ActivationPromptVisible}" Value="False"/>
+                                        <Condition Binding="{Binding Today.SprintOptionsVisible}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
+                    <StackPanel DataContext="{Binding Today}">
+                        <Button Style="{StaticResource BtnQuiet}" HorizontalContentAlignment="Left"
+                                Height="36" FontSize="11" Command="{Binding OpenTemplatesCommand}"
+                                AutomationProperties.AutomationId="EditTemplatesLink" ToolTip="Edit presets"
+                                AutomationProperties.Name="Edit presets, on the Plans page">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="PresetHeading" Text="PRESETS"/>
+                                <TextBlock x:Name="PresetIcon" Style="{StaticResource Icon}" Text="{StaticResource IconSetup}"/>
+                            </StackPanel>
+                        </Button>
+                        <ItemsControl x:Name="PresetList" ItemsSource="{Binding Templates}" IsTabStop="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnQuiet}" Width="32" Padding="0"
+                                                Command="{Binding DataContext.StartTemplateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" ToolTip="{Binding Name, StringFormat=Start {0}}"
+                                                AutomationProperties.AutomationId="{Binding Name, StringFormat=TemplateStart_{0}}"
+                                                AutomationProperties.Name="{Binding Name, StringFormat=Start {0}}">
+                                            <TextBlock Style="{StaticResource IconSmall}" FontSize="11" Text="{StaticResource IconPlay}"/>
+                                        </Button>
+                                        <Button Style="{StaticResource BtnQuiet}" HorizontalContentAlignment="Stretch" Padding="12,0,4,0"
+                                                Command="{Binding DataContext.ApplyTemplateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" ToolTip="{Binding Detail}"
+                                                AutomationProperties.AutomationId="{Binding Name, StringFormat=TemplateChip_{0}}"
+                                                AutomationProperties.Name="{Binding Name, StringFormat=Use the {0} template}">
+                                            <DockPanel>
+                                                <Image Source="{Binding Shield, Converter={StaticResource ShieldGlyph}}" Width="14" Height="14" Margin="0,0,6,0"/>
+                                                <TextBlock FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </Button>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
@@ -167,9 +214,29 @@
             </Grid.RowDefinitions>
             <StackPanel x:Name="PageTitlePanel" Grid.Row="0" Margin="32,32,32,16"
                         MaxWidth="{StaticResource PageMaxWidth}">
-                <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource H1}"
-                           AutomationProperties.AutomationId="PageTitle"/>
-                <!-- Today has none since #431: its Now card says what it is for. -->
+                <DockPanel>
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Disclosure}" Background="Transparent" BorderThickness="0"
+                                  Visibility="{Binding IsTodayPage, Converter={StaticResource BoolVis}}"
+                                  IsChecked="{Binding Today.ProgressExpanded}" AutomationProperties.Name="Show today's progress"
+                                  AutomationProperties.AutomationId="TodayProgressToggle">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="22" Height="22" Margin="0,0,10,0" Visibility="{Binding Today.GoalVisible, Converter={StaticResource BoolVis}}">
+                                <Grid Width="222" Height="222">
+                                    <Ellipse Stroke="{DynamicResource Track}" StrokeThickness="16"/>
+                                    <Path Data="{Binding Today.GoalFraction, Converter={StaticResource ProgressArc}}" Stroke="{DynamicResource Primary}"
+                                          StrokeThickness="16" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Grid>
+                            </Viewbox>
+                            <TextBlock Text="{Binding Today.GoalProgressText}" VerticalAlignment="Center"
+                                       Visibility="{Binding Today.GoalVisible, Converter={StaticResource BoolVis}}"/>
+                            <TextBlock Text="Momentum" Visibility="{Binding Today.GoalVisible, Converter={StaticResource InvBoolVis}}"/>
+                        </StackPanel>
+                    </ToggleButton>
+                    <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource H1}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="PageTitle"/>
+                    <TextBlock Text="{Binding Today.TodayDate}" Style="{StaticResource Body}" VerticalAlignment="Center"
+                               Margin="16,4,0,0" Visibility="{Binding IsTodayPage, Converter={StaticResource BoolVis}}"/>
+                </DockPanel>
                 <TextBlock Text="{Binding CurrentPageSubtitle}" Style="{StaticResource Body}" Margin="0,4,0,0"
                            Visibility="{Binding CurrentPageSubtitleVisible, Converter={StaticResource BoolVis}}"/>
             </StackPanel>

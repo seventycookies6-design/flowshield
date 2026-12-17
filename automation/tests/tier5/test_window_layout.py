@@ -13,7 +13,7 @@ class TestSmallScreenLayout:
     """
     The window's minimum size was 900x620, which didn't fit on small laptops
     or split-screen layouts. The adaptive layout must collapse the nav rail to
-    icons and move the stats rail below the timer at narrow widths.
+    icons and scale the dial down for short windows.
     """
 
     @staticmethod
@@ -28,21 +28,18 @@ class TestSmallScreenLayout:
         assert 'MinWidth="900"' not in xaml, "old MinWidth 900 must be replaced"
 
     def test_today_view_has_adaptive_layout_elements(self):
-        # #431 renamed them for the redesign: the Now card, and the side cards
-        # (Up next and Momentum) in their own column.
         xaml = self.read("Views", "TodayView.xaml")
-        assert 'x:Name="SideCards"' in xaml, "the side cards must be named for adaptive layout"
-        assert 'x:Name="SideColumn"' in xaml, "their column must be named for adaptive layout"
-        assert 'x:Name="NowCard"' in xaml, "the Now card must be named for adaptive layout"
+        assert 'x:Name="PageScroll" VerticalScrollBarVisibility="Auto"' in xaml
+        assert 'x:Name="RingScale"' in xaml
+        assert xaml.index('x:Name="RingArea"') < xaml.index('x:Name="NowSide"') < xaml.index('x:Name="MomentumCard"')
+        assert 'x:Name="SideColumn"' not in xaml
 
     def test_today_view_code_behind_handles_size_changes(self):
         cs = self.read("Views", "TodayView.xaml.cs")
-        assert "OnSizeChanged" in cs, "TodayView must handle SizeChanged for adaptive layout"
-        assert "SideColumn" in cs and "SideCards" in cs, \
-            "TodayView must adjust the side column and the cards' position on size change"
-        assert "Grid.SetRow" in cs or "SetRow" in cs, \
-            "TodayView must move the stats rail between rows for narrow/wide layout"
-
+        assert "OnSizeChanged(object sender, SizeChangedEventArgs e) => FitTimer()" in cs
+        assert "Math.Clamp(ActualHeight" in cs
+        assert "RingScale.Width = RingScale.Height = size" in cs
+        assert "StartButton.Height = compact" in cs
 
     @pytest.mark.parametrize("view", ["MainWindow", "Views/TodayView"])
     def test_resizing_never_overwrites_a_visibility_binding(self, view):
@@ -168,12 +165,8 @@ class TestAppAdaptsToItsWindow:
         assert '<Grid x:Name="RootGrid" SizeChanged="OnSizeChanged">' in window_xaml
         assert 'SizeChanged="OnSizeChanged"\n' not in window_xaml.split("<Grid", 1)[0], (
             "the rail breakpoint belongs on the root grid, not the window")
-        # Blocked Apps' own breakpoint went with the page (#433): Plans'
-        # sections stack through AdaptiveColumns, which reads its own width.
-        for code in ("TodayView.xaml.cs",):
-            source = (self.VIEWS / code).read_text(encoding="utf-8")
-            assert "e.NewSize.Width" in source, f"{code} should read its own new width"
-            assert "Window.GetWindow" not in source, f"{code} still reads the window's width"
+        source = (self.VIEWS / "TodayView.xaml.cs").read_text(encoding="utf-8")
+        assert "ActualHeight" in source and "Window.GetWindow" not in source
 
     def test_blocked_apps_stacks_and_scrolls_when_narrow(self):
         """Side by side below ~780px, the list clipped its Remove buttons; split

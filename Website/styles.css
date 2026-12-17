@@ -119,6 +119,15 @@ html[data-theme="light"] {
   --color-primary-edge: rgba(0, 0, 0, 0.12);
   --color-primary-shadow: rgba(28, 29, 31, 0.26);
 
+  --stone-left: #adb2b0;
+  --stone-face: #919894;
+  --stone-right: #6e7673;
+  --stone-top: #d5d8d5;
+  --prism-left: #33977f;
+  --prism-face: #16816b;
+  --prism-right: #096253;
+  --prism-top: #79cdb2;
+  --action: #0c6b5c;
   --depth-e1: inset 0 1px 0 var(--color-highlight-1), 0 0 0 1px var(--color-hairline), 0 1px 2px rgba(22, 24, 26, 0.07), 0 2px 6px rgba(22, 24, 26, 0.05);
   --depth-e2: inset 0 1px 0 var(--color-highlight-2), 0 0 0 1px var(--color-hairline), 0 2px 4px rgba(22, 24, 26, 0.07), 0 12px 28px rgba(22, 24, 26, 0.11);
   --depth-e3: inset 0 1px 0 var(--color-highlight-3), 0 0 0 1px var(--color-hairline), 0 8px 16px rgba(22, 24, 26, 0.12), 0 28px 64px rgba(22, 24, 26, 0.22);
@@ -191,6 +200,15 @@ html[data-theme="dark"] {
   --color-primary-edge: rgba(0, 0, 0, 0.1);
   --color-primary-shadow: rgba(0, 0, 0, 0.34);
 
+  --stone-left: #454949;
+  --stone-face: #303434;
+  --stone-right: #202424;
+  --stone-top: #777d7a;
+  --prism-left: #429b83;
+  --prism-face: #277965;
+  --prism-right: #165d4f;
+  --prism-top: #91eace;
+  --action: #91eace;
   --depth-e1: inset 0 1px 0 var(--color-highlight-1), 0 0 0 1px var(--color-hairline), 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.16);
   --depth-e2: inset 0 1px 0 var(--color-highlight-2), 0 0 0 1px var(--color-hairline), 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.34);
   --depth-e3: inset 0 1px 0 var(--color-highlight-3), 0 0 0 1px var(--color-hairline), 0 8px 16px rgba(0, 0, 0, 0.34), 0 28px 64px rgba(0, 0, 0, 0.5);
@@ -517,274 +535,106 @@ html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
   box-shadow: var(--depth-e2);
 }
 
-/* ------------------------------------------------------ product captures */
-
-/* DESIGN_SYSTEM.md 10: real captures only, never a fake laptop or phone
-   frame. A capture is its own window, so it gets a hairline and the
-   deepest shadow, and its caption sits underneath. */
-.shot { margin: 0; }
-
-.shot img,
-.shot video {
-  display: block;
-  width: 100%;
-  height: auto;
-  /* The capture is 1264x872; reserving the ratio keeps the page from
-     jumping as the images arrive. */
-  aspect-ratio: 1264 / 872;
-  border-radius: var(--radius-capture);
-  box-shadow: var(--depth-capture);
-  background: var(--color-elev-1);
-}
-
-.shot figcaption {
-  margin-top: 14px;
-  font-size: var(--text-label);
-  line-height: 1.57;
-  color: var(--color-text-muted);
-}
-.shot figcaption p { margin: 0; font-size: inherit; }
-
-/* The recording is 16:9; the screenshots are the app window's own shape.
-   The demo leads #see-it; the supporting captures follow it (#185). */
-.shot-demo video { aspect-ratio: 16 / 9; }
-.shot-demo + .shot-grid { margin-top: var(--space-10); }
-
-.shot-grid {
+/* Landing page */
+.landing .wrap { max-width: 1320px; width: 85%; padding: 0; }
+.landing .nav-links { margin-left: auto; }
+.landing .nav-inner { height: 84px; }
+.landing [id] { scroll-margin-top: 88px; }
+.landing .brand { font-size: 1.5rem; letter-spacing: -.04em; }
+.landing .get-basalt { color: var(--color-bg); background: var(--color-text); }
+.landing .get-basalt:hover:not(:disabled) { color: var(--color-primary-ink); background: var(--action); }
+.landing .btn-primary { background: var(--action); box-shadow: none; }
+.landing .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--action), var(--color-primary-hover) 60%); }
+.landing .btn-lg { font-size: 1rem; height: 56px; padding: 0 24px; border-radius: 12px; }
+.landing section { padding: clamp(72px, 9vw, 148px) 0; }
+.landing main > section + section { border-top: 1px solid var(--color-divider); }
+.landing .hero { padding: 0; }
+.hero .wrap, .split {
   display: grid;
-  gap: var(--space-6);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  align-items: start;
-}
-
-/* ---------------------------------------------------------------------- hero */
-
-/* Copy on the left, the real Today capture on the right at a size that can
-   be read, running off the page's edge rather than shrunk. In the source the
-   copy and the SmartScreen note come first, so the call to action and the
-   caveat render before any media (DESIGN_SYSTEM.md §11). */
-.hero {
-  position: relative;
-  /* Clip the capture where it leaves the page, but not its shadow below. */
-  overflow: hidden;
-  overflow: clip visible;
-  padding: 72px 0 var(--space-10);
-}
-.hero .wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 500px) minmax(0, 1fr);
-  grid-template-areas:
-    "copy shot"
-    "note shot";
-  grid-template-rows: auto 1fr;
-  column-gap: 56px;
-  align-items: start;
-}
-.hero-copy { grid-area: copy; }
-.hero h1 { margin-bottom: 22px; }
-.hero .lede {
-  font-size: var(--text-lede);
-  line-height: 1.58;
-  max-width: 30em;
-  margin: 0;
-}
-.hero .lede b { color: var(--color-text); font-weight: 400; }
-.hero-cta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: 30px;
-}
-.hero-note {
-  margin: 14px 0 0;
-  font-size: var(--text-label);
-  line-height: 1.57;
-  color: var(--color-text-muted);
-}
-/* The phone reason only makes sense where the installer link is hidden
-   (the 520px rule further down), so it appears only there. */
-.hero-note .phone-only { display: none; }
-
-/* The SmartScreen note, raised: an expected warning about an unsigned build
-   is not an error, so no status colour (DESIGN_SYSTEM.md §2). */
-.smartscreen-note {
-  grid-area: note;
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  margin-top: 26px;
-  padding: 14px 18px 16px 16px;
-  font-size: var(--text-label);
-  line-height: 1.57;
-  color: var(--color-text-muted);
-}
-.smartscreen-note svg {
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  color: var(--color-text);
-}
-.smartscreen-note p {
-  margin: 0;
-  font-size: inherit;
-  line-height: inherit;
-}
-.smartscreen-note strong,
-.smartscreen-note b { color: var(--color-text); font-weight: 600; }
-.smartscreen-note a { grid-column: 2; justify-self: start; }
-
-.hero .hero-shot {
-  grid-area: shot;
-  width: 880px;
-  max-width: none;
-  margin-top: 6px;
-}
-.hero .hero-shot figcaption { max-width: 30rem; }
-
-/* ------------------------------------------------------------- shield levels */
-
-/* Three equal cards whose rows line up across all three: name, what it
-   does, what it's good for, a divider, three checks (subgrid). */
-.levels {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(5, auto);
-  column-gap: var(--space-6);
-  row-gap: 0;
-}
-.level {
-  grid-row: span 5;
-  display: grid;
-  grid-template-rows: subgrid;
-  padding: 28px 28px 30px;
-}
-.level-head {
-  display: flex;
+  grid-template-columns: minmax(0, 51fr) minmax(0, 49fr);
   align-items: center;
-  gap: 14px;
 }
-/* §6 shield glyph — the same geometry as the app's ShieldGlyphs.xaml (A4),
-   ported to an SVG <symbol> set defined once near the top of the page. */
-.level-head svg {
-  width: 30px;
-  height: 30px;
-  flex: none;
+.hero .wrap { min-height: calc(96svh - 84px); padding-block: 4vw 6vw; }
+.hero h1 {
+  margin: 0 0 .3em;
+  font-size: clamp(4rem, 7.66vw, 7.45rem);
+  font-weight: 565;
+  letter-spacing: -.058em;
+  line-height: .99;
 }
-.level h3 {
-  font-size: var(--text-level);
-  line-height: 1.23;
-  letter-spacing: -0.015em;
+.hero .lede {
+  font-size: clamp(1.0625rem, 1.6vw, 1.5rem);
+  line-height: 1.55;
+  letter-spacing: -.025em;
+  max-width: 23em;
   margin: 0;
+  text-wrap: pretty;
 }
-.level .does {
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-sub);
-  line-height: 1.5;
-  color: var(--color-text);
-}
-.level .good-for {
-  margin: 10px 0 0;
-  font-size: var(--text-small);
+.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 2rem; }
+.hero-note, .smartscreen-note, .fine, .price-note {
+  font-size: .875rem;
+  margin: 14px 0 0;
   line-height: 1.6;
-}
-.level hr {
-  width: 100%;
-  height: 1px;
-  border: 0;
-  margin: 22px 0 18px;
-  background: var(--color-divider);
-}
-.behaviors {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-.behaviors li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  column-gap: var(--space-3);
-  font-size: var(--text-small);
-  line-height: 1.6;
-  color: var(--color-text);
-}
-.behaviors li svg {
-  width: 18px;
-  height: 18px;
-  margin-top: 3px;
   color: var(--color-text-muted);
 }
-
-/* ------------------------------------------------------- day timeline */
-
-.day-layout { display: flex; flex-direction: column; gap: var(--space-10); }
-
-.timeline {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
+.smartscreen-note { margin-top: 4px; font-size: .8125rem; }
+.smartscreen-note a { color: inherit; text-underline-offset: 3px; }
+.hero-note .phone-only { display: none; }
+.stonework { display: block; width: 84%; justify-self: end; stroke: var(--color-bg); }
+.split { gap: 9%; }
+.landing h2 {
+  font-size: clamp(2rem, 3.85vw, 3.875rem);
+  letter-spacing: -.05em;
+  font-weight: 580;
+  line-height: 1.07;
+  margin-bottom: 22px;
 }
-.tl-block {
+.landing .kicker { color: var(--action); margin-bottom: 16px; }
+.shield-options:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 20px; }
+.shield-options .btn { padding: 0 16px; min-height: 44px; }
+.shield-options [aria-pressed="true"] { background: color-mix(in srgb, var(--action) 12%, transparent); outline: 1px solid var(--action); }
+.shield-options [aria-pressed="true"]:focus-visible { outline-offset: 4px; outline-width: 3px; }
+.shield-copy { min-height: 5em; }
+.shield-copy p { margin: 0; color: var(--color-text); }
+.shield-copy p + p { margin-top: 8px; }
+.example {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 56px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-.tl-time {
-  font-size: var(--text-label);
-  font-weight: 600;
+  gap: 20px;
   color: var(--color-text-muted);
+  border-radius: 24px;
+}
+.example strong, .purchase strong {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 5.2vw, 5rem);
+  font-weight: 560;
+  line-height: 1.06;
+  letter-spacing: -.055em;
   font-variant-numeric: tabular-nums;
-}
-.tl-card {
-  flex: 1;
-  padding: var(--space-4) 18px;
-}
-.tl-card .tl-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
-}
-.tl-card .tl-label strong {
-  font-size: var(--text-small);
-  font-weight: 600;
   color: var(--color-text);
 }
-.tl-card .tl-label span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-label);
-  color: var(--color-text-muted);
-}
-.tl-card .tl-label svg { width: 16px; height: 16px; flex: none; }
-.tl-card p {
-  margin: 0;
-  font-size: var(--text-label);
-  line-height: 1.57;
-}
+.example progress { width: 100%; height: 12px; accent-color: var(--action); }
+.week { display: flex; justify-content: space-between; margin: 0; padding: 0; }
+.week li { display: flex; flex-direction: column; align-items: center; justify-content: end; font-size: .75rem; gap: 8px; }
+.week i { width: clamp(16px, 2vw, 30px); height: calc(var(--minutes) * 1px); background: var(--action); opacity: .48; border-radius: 5px 5px 0 0; }
+.week .peak i { opacity: 1; }
+.purchase { text-align: center; }
+.purchase .btn { margin-top: 12px; }
+.purchase .btn-quiet { color: var(--action); }
+.plan { margin-top: 24px; }
+.plan summary { cursor: pointer; padding: 12px 0; }
+.plan h3 { font-size: 1.0625rem; margin: 20px 0 8px; }
+.landing #privacy .wrap, .landing #faq .wrap { max-width: 800px; }
+.landing .faq { gap: 0; max-width: none; }
+.landing .faq-item { border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--color-divider); background: transparent; }
+.landing .faq-item > summary { padding: 22px 0; }
+.landing .faq-item > p { padding-left: 0; }
+#installer { scroll-margin-top: 100px; }
 
-.story-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.story-list.day-steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-6);
-}
-.story-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 14px;
-}
-/* The step number, shared with the download guide's own steps. */
-.story-list .n,
 .download-steps .n {
   min-width: 24px;
   font-family: var(--font-display);
@@ -794,87 +644,8 @@ html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
-.story-list strong {
-  display: block;
-  color: var(--color-text);
-  font-weight: 600;
-  margin-bottom: var(--space-1);
-}
-.story-list p {
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: 1.6;
-}
-
-/* ------------------------------------------------------------------ sections */
 
 section { padding: var(--space-20) 0 var(--space-24); }
-/* Sections are one page: a divider between them, no tinted bands. The hero
-   flows straight into the first section. */
-main > section + section:not(#shields) { border-top: 1px solid var(--color-divider); }
-#shields { padding-top: var(--space-10); }
-
-/* ------------------------------------------------------------------ features */
-
-/* Three benefits side by side; one column once they no longer fit. */
-.feature-stack {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-6);
-}
-.feature { padding: var(--space-6); }
-/* §5: 24px icons for feature headings, in the text colour of the card. */
-.feature-icon { margin-bottom: var(--space-4); }
-.feature-icon svg { width: 24px; height: 24px; display: block; color: var(--color-text-muted); }
-.feature p {
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: 1.6;
-}
-
-/* ------------------------------------------------------------------- pricing */
-
-.price-compare { color: var(--color-text-muted); }
-
-.pricing {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-  max-width: 860px;
-}
-.plan {
-  padding: var(--space-8) 28px;
-  display: flex;
-  flex-direction: column;
-}
-.plan h3 { margin: 0; }
-.price {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 var(--space-1);
-}
-.price b {
-  font-family: var(--font-display);
-  font-size: var(--text-stat);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text);
-}
-.price span {
-  color: var(--color-text-muted);
-  font-size: var(--text-small);
-}
-.plan > p.sub {
-  font-size: var(--text-small);
-  margin-bottom: var(--space-5);
-}
-.plan > p.price-note {
-  font-size: var(--text-label);
-  margin: 0 0 var(--space-2);
-}
-
 .plan ul {
   list-style: none;
   margin: 0 0 var(--space-8);
@@ -900,10 +671,6 @@ main > section + section:not(#shields) { border-top: 1px solid var(--color-divid
   height: 18px;
   color: var(--color-text-muted);
 }
-.plan li.off { color: var(--color-text-muted); }
-.plan .btn { margin-top: auto; }
-/* Sits directly under the buy button, so the refund and the no-account
-   promise are read at the moment the price is. */
 .buy-reassure {
   margin: var(--space-3) 0 0;
   font-size: var(--text-label);
@@ -1255,26 +1022,7 @@ html[data-theme="dark"] .back .brand-mark-dark { display: inline-block; }
 
 /* ---------------------------------------------------------------- responsive */
 
-@media (max-width: 960px) {
-  /* Stacked: the copy, then the capture at the column's width, then the
-     note. The source order stays copy, note, capture. */
-  .hero .wrap {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "copy"
-      "shot"
-      "note";
-    grid-template-rows: none;
-  }
-  .hero .hero-shot {
-    width: 100%;
-    margin-top: var(--space-10);
-  }
-  .smartscreen-note { max-width: 40rem; margin-top: var(--space-8); }
-}
-
 @media (max-width: 900px) {
-  .pricing { grid-template-columns: minmax(0, 1fr); }
   .menu-toggle { display: inline-flex; }
   .nav-links {
     display: none;
@@ -1305,14 +1053,11 @@ html[data-theme="dark"] .back .brand-mark-dark { display: inline-block; }
   }
   section { padding: var(--space-16) 0; }
   #shields { padding-top: var(--space-8); }
-  /* One card per row; each card's rows stack inside it. */
-  .levels {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    row-gap: var(--space-4);
-  }
-  .level { grid-row: auto; grid-template-rows: none; }
-  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing .wrap { width: 90%; }
+  .landing .nav-inner { height: 64px; gap: 8px; }
+  .landing .btn-lg { padding: 0 18px; }
+  .split { gap: 5%; }
+  .example { padding: 24px; }
 }
 
 @media (max-width: 720px) {
@@ -1321,44 +1066,44 @@ html[data-theme="dark"] .back .brand-mark-dark { display: inline-block; }
   .nav-links { top: 60px; padding: var(--space-2) var(--space-4) var(--space-4); }
   .nav-actions .btn { height: 44px; }
   .nav-actions .btn-icon { width: 44px; }
-  .hero { padding: 26px 0 0; }
-  .kicker { font-size: var(--text-label); }
-  .hero h1 { margin-bottom: 14px; }
-  .hero .lede { font-size: 1.0625rem; line-height: 1.53; }
-  .hero-cta { flex-direction: column; align-items: stretch; margin-top: var(--space-5); gap: 10px; }
-  .hero-cta .btn { width: 100%; height: 52px; }
-  .hero-note { margin-top: var(--space-3); }
-  /* The capture keeps a legible scale and runs off the right edge, cropped
-     to the page beside the sidebar, as in the phone target. */
-  .hero .hero-shot { width: 680px; margin-top: 22px; }
-  .hero .hero-shot img {
-    aspect-ratio: 1027 / 872;
-    object-fit: cover;
-    object-position: 100% 0;
-    border-radius: var(--radius-capture) 0 0 var(--radius-capture);
-  }
-  .hero .hero-shot figcaption { max-width: calc(100vw - 2 * var(--space-4)); }
-  .smartscreen-note { margin-top: var(--space-6); }
+  .landing .nav-inner { height: 60px; }
+  .landing .brand { font-size: 1.2rem; gap: 7px; }
+  .landing .wrap { width: 89%; }
+  .landing section { padding-block: 56px; }
+  .landing .hero { padding: 0; }
+  .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .hero .wrap { padding-block: 50px 36px; min-height: 0; }
+  .hero h1 { font-size: clamp(3.25rem, 13.3vw, 5.25rem); }
+  .hero .lede { max-width: 28em; }
+  .hero-cta { margin-top: 24px; }
+  .hero-cta .btn { height: 48px; }
+  .stonework { width: min(69%, 310px); justify-self: center; }
+  #features .example { order: 1; }
+  .shield-options .btn { padding-inline: 10px; }
+  .week li { font-size: .6875rem; }
+  .landing .nav-actions { gap: 2px; }
+  .get-basalt { padding-inline: 12px; }
   section { padding: 56px 0; }
 }
 
 @media (max-width: 520px) {
-  .nav-actions [data-checkout] { display: none; }
-  .timeline { grid-template-columns: minmax(0, 1fr); }
+  .hero-cta .btn-lg { width: 100%; }
+  .hero-cta { justify-content: center; gap: 0; }
+  .hero-note, .smartscreen-note { font-size: .8125rem; }
+  .hero-note { margin-top: 0; }
+  .landing .nav-actions .theme-toggle { padding: 0; }
   .download-panel-card { padding: var(--space-6); }
   [data-download-direct] { display: none; }
   [data-download-copy] { display: inline-flex; }
   .hero-note .phone-only { display: inline; }
 }
 
-/* Last-resort safety net (DESIGN_SYSTEM.md §11 / §4) — nothing above should
-   actually need this; the hero capture opts out on purpose and its section
-   clips it. */
-img,
-.shot {
-  max-width: 100%;
-  height: auto;
+@media (max-width: 370px) {
+  .landing .get-basalt { display: none; }
+  .example { padding: 16px; }
 }
+
+img { max-width: 100%; height: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

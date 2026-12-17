@@ -1127,6 +1127,7 @@ public class SettingsViewModel : ViewModelBase
 
         if (isLong) _main.Settings.LongBreakMinutes = minutes;
         else _main.Settings.ShortBreakMinutes = minutes;
+        _main.Today.RefreshBreakOffer();
         _main.SaveSettings();
     }
 
